@@ -505,12 +505,10 @@
     </div>
 
     <div class="search-interface hidden" id="initialSongInput">
-        <h2>🎵 어떤 음악을 좋아하시나요?</h2>
-        <p>좋아하는 노래 하나를 입력하시면 음악을 추천해드려요.</p>
-        <input type="text" class="search-input" id="initialSongTitle" placeholder="예: Shape of You, Blinding Lights...">
-        <input type="text" class="search-input" id="initialArtistName" placeholder="아티스트 (선택사항)">
+        <h2>🎵 노래를 검색하고 선택하세요</h2>
+        <p>검색 결과에서 곡을 선택하면 유사한 음악을 추천해드립니다.</p>
+        <input type="text" class="search-input" id="initialSongTitle" placeholder="노래 제목이나 아티스트를 입력하세요...">
         <div>
-            <button class="search-button" onclick="startRecommendationPlaylist()" id="startBtn">시작하기</button>
             <button class="search-button" onclick="searchInitialSongs()" id="initialSearchBtn">검색</button>
         </div>
         <div id="initialSearchResults"></div>
@@ -544,18 +542,8 @@
         let player, is_paused = true, current_track = null, device_id = null;
         let access_token = null, refresh_token = null;
 
-        let randomTracks = [];            // 현재 플레이리스트(객체 배열)
+        let playlist = [];                // 현재 플레이리스트
         let currentTrackIndex = 0;        // 재생 인덱스
-        let isRecommendationMode = false; // 추천 모드 여부
-
-        let trackStartTime = null, trackDuration = null;
-        let playbackHistory = [];
-        const maxHistoryLength = 3;
-        let lastPlayedTrack = null;
-
-        // ✅ Diverse 락/태그
-        let diverseLock = false;          // 다이버스 주입 중복 방지
-        const DIVERSE_TAG = '__diverse';  // 트랙에 태그로 표기
 
         // ===== Auth =====
         function initializeAuth() {
@@ -611,12 +599,11 @@
                     trackDuration = current_track.duration_ms;
                 }
 
-                // 자동 종료 감지 → 기록 + 다음
-                if (state.position === 0 && state.paused && current_track && trackStartTime) {
-                    recordTrackCompletion('auto');
-                    setTimeout(() => playNextRandomTrack(), 600);
+                // 자동 종료 감지 → 다음 곡 재생
+                if (state.position === 0 && state.paused && current_track) {
+                    setTimeout(() => playNext(), 600);
                 } else {
-                    updateTrackInfo(); updatePlayPauseIcon(); updateIPodState();
+                    updateTrackInfo(); updatePlayPauseIcon();
                 }
             });
 
@@ -731,7 +718,7 @@
             }
         }
 
-        // ✅ 다이버스 → 유사 전환 로직
+        // ✅ 다이버스 → 유사 전환 로직 (Supabase 기반)
         async function maybeConvertDiverseToSimilar(ratio) {
             // 현재 인덱스의 트랙이 다이버스 태그인지 확인
             const cur = randomTracks[currentTrackIndex];
@@ -744,38 +731,65 @@
             console.log('🟢 Diverse track listened ≥10%. Converting to SIMILAR block…');
 
             try {
-                // 1) 로컬 추천 (/recommend) → 2) Spotify 매칭 (/find-spotify-tracks)
                 const title = seed?.name || '';
                 const artist = seed?.artists?.[0]?.name || '';
-                const r1 = await fetch(`${API_BASE_URL}/recommend`, {
+                const query = `${title} ${artist}`.trim();
+
+                console.log(`🔍 [Diverse→Similar] Searching for: "${query}"`);
+
+                // 1) Supabase에서 현재 트랙 검색
+                const r1 = await fetch(`${API_BASE_URL}/search-songs`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ song_title: title, artist_name: artist || null, num_recommendations: 30 })
+                    body: JSON.stringify({ query })
                 });
-                if (!r1.ok) { console.error('❌ recommend', r1.status, await r1.text()); throw new Error('similar_failed'); }
+                if (!r1.ok) {
+                    const errorText = await r1.text();
+                    console.error('❌ search-songs', r1.status, errorText);
+                    throw new Error('search_failed');
+                }
                 const d1 = await r1.json();
-                const recs = d1.recommendations || [];
-                if (recs.length === 0) throw new Error('similar_empty');
+                const searchResults = d1.results || [];
+                if (searchResults.length === 0) {
+                    console.warn(`⚠️ No results found for: "${query}"`);
+                    throw new Error('search_empty');
+                }
 
-                const r2 = await fetch(`${API_BASE_URL}/find-spotify-tracks`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                const trackKey = searchResults[0].track_key;
+                console.log(`🔑 Found track_key: ${trackKey}`);
+
+                // 2) track_key로 유사 트랙 추천
+                const r2 = await fetch(`${API_BASE_URL}/recommend`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ track_key: trackKey, num_recommendations: 30 })
+                });
+                if (!r2.ok) throw new Error('recommend_failed');
+                const d2 = await r2.json();
+                const recs = d2.recommendations || [];
+                if (recs.length === 0) throw new Error('recommend_empty');
+
+                // 3) Spotify 매칭
+                const r3 = await fetch(`${API_BASE_URL}/find-spotify-tracks`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ tracks: recs, access_token })
                 });
-                if (!r2.ok) { console.error('❌ find-spotify-tracks', r2.status, await r2.text()); throw new Error('find_spotify_failed'); }
-                const d2 = await r2.json();
-                let newTracks = (d2.spotify_tracks || []).slice(0, 10);
+                if (!r3.ok) throw new Error('find_spotify_failed');
+                const d3 = await r3.json();
+                let newTracks = (d3.spotify_tracks || []).slice(0, 10);
                 if (newTracks.length === 0) throw new Error('find_spotify_empty');
 
                 // (중복 제거)
                 const existingUris = new Set(randomTracks.map(t => (t.uri || t.spotify_track?.uri || t.track?.uri)));
                 newTracks = newTracks.filter(t => !existingUris.has(t.uri || t.spotify_track?.uri || t.track?.uri));
 
-                // 2) 현재곡 다음에 유사 10곡 끼워넣기
+                // 4) 현재곡 다음에 유사 10곡 끼워넣기
                 const head = randomTracks.slice(0, currentTrackIndex + 1);
                 const tail = randomTracks.slice(currentTrackIndex + 1);
                 randomTracks = [...head, ...newTracks, ...tail];
 
-                // 3) 모든 다이버스 태그 제거 + 락 해제
+                // 5) 모든 다이버스 태그 제거 + 락 해제
                 randomTracks.forEach(t => delete t[DIVERSE_TAG]);
                 diverseLock = false;
 
@@ -783,9 +797,6 @@
                 logRecommendationList('SIMILAR (after diverse)', seed, newTracks);
             } catch (e) {
                 console.error('⚠️ Convert diverse→similar failed:', e?.message || e);
-                // 실패해도 락은 해제해서 다음 사이클에 다시 다양한/유사 로직 작동하게 할 수도 있고
-                // 요구사항상 "유지"가 명시되지 않았으니 락은 해제하지 않음. 필요시 아래 주석 해제.
-                // diverseLock = false;
             }
         }
 
@@ -869,29 +880,71 @@
                 return;
             }
 
-            // 3) 리스트가 끝났거나 비어있으면: 유사 추천으로 새 10곡 구성
+            // 3) 리스트가 끝났거나 비어있으면: Supabase에서 유사 추천으로 새 10곡 구성
             try {
-                console.log('🟢 Requesting SIMILAR…');
-                const title = seed?.name || '';
-                const artist = seed?.artists?.[0]?.name || '';
-                const r1 = await fetch(`${API_BASE_URL}/recommend`, {
+                console.log('🟢 Requesting SIMILAR from Supabase…');
+
+                // ✅ 현재 트랙의 track_key 먼저 확인
+                const currentTrack = randomTracks[currentTrackIndex];
+                let trackKey = currentTrack?.track_key;
+
+                // track_key가 없으면 검색으로 찾기
+                if (!trackKey) {
+                    const title = seed?.name || '';
+                    const artist = seed?.artists?.[0]?.name || '';
+                    const query = `${title} ${artist}`.trim();
+
+                    console.log(`🔍 No track_key found, searching Supabase for: "${query}"`);
+
+                    const r1 = await fetch(`${API_BASE_URL}/search-songs`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ query })
+                    });
+                    if (!r1.ok) {
+                        const errorText = await r1.text();
+                        console.error('❌ search-songs', r1.status, errorText);
+                        throw new Error('search_failed');
+                    }
+                    const d1 = await r1.json();
+                    const searchResults = d1.results || [];
+
+                    if (searchResults.length === 0) {
+                        console.warn(`⚠️ No results found in Supabase for: "${query}"`);
+                        console.warn('💡 This track may not exist in the database. Try playing a different song.');
+                        throw new Error('search_empty');
+                    }
+
+                    trackKey = searchResults[0].track_key;
+                    console.log(`🔑 Found track_key via search: ${trackKey} (${searchResults[0].track} - ${searchResults[0].artist})`);
+                } else {
+                    console.log(`🔑 Using stored track_key: ${trackKey}`);
+                }
+
+                // 2) track_key로 유사 트랙 추천
+                const r2 = await fetch(`${API_BASE_URL}/recommend`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ song_title: title, artist_name: artist || null, num_recommendations: 30 })
+                    body: JSON.stringify({ track_key: trackKey, num_recommendations: 30 })
                 });
-                if (!r1.ok) { console.error('❌ recommend', r1.status, await r1.text()); throw new Error('similar_failed'); }
-                const d1 = await r1.json();
-                const recs = d1.recommendations || [];
-                if (recs.length === 0) throw new Error('similar_empty');
+                if (!r2.ok) {
+                    const errorText = await r2.text();
+                    console.error('❌ recommend', r2.status, errorText);
+                    throw new Error('recommend_failed');
+                }
+                const d2 = await r2.json();
+                const recs = d2.recommendations || [];
+                if (recs.length === 0) throw new Error('recommend_empty');
 
-                const r2 = await fetch(`${API_BASE_URL}/find-spotify-tracks`, {
+                // 3) Spotify 매칭
+                const r3 = await fetch(`${API_BASE_URL}/find-spotify-tracks`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ tracks: recs, access_token })
                 });
-                if (!r2.ok) { console.error('❌ find-spotify-tracks', r2.status, await r2.text()); throw new Error('find_spotify_failed'); }
-                const d2 = await r2.json();
-                const spts = d2.spotify_tracks || [];
+                if (!r3.ok) { console.error('❌ find-spotify-tracks', r3.status); throw new Error('find_spotify_failed'); }
+                const d3 = await r3.json();
+                const spts = d3.spotify_tracks || [];
                 if (spts.length === 0) throw new Error('find_spotify_empty');
 
                 randomTracks = spts.slice(0, 10);
@@ -994,27 +1047,48 @@
         }
 
         // ===== 초기 추천 =====
-        async function startRecommendationPlaylist() {
-            const songTitle = document.getElementById('initialSongTitle').value.trim();
-            const artistName = document.getElementById('initialArtistName').value.trim();
-            if (!songTitle) { alert('노래 제목을 입력해주세요.'); return; }
+        // ✅ 검색 결과에서 선택한 곡으로 시작 (track_key 기반)
+        async function startRecommendationPlaylist(selectedTrack) {
+            if (!selectedTrack || !selectedTrack.track_key) {
+                alert('먼저 노래를 검색하고 선택해주세요.');
+                return;
+            }
 
-            const btn = document.getElementById('startBtn');
-            btn.disabled = true; btn.textContent = '추천 중...';
+            console.log('🎵 Starting playlist with track_key:', selectedTrack.track_key);
+
             try {
                 const r = await fetch(`${API_BASE_URL}/recommend`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ song_title: songTitle, artist_name: artistName || null, num_recommendations: 30 })
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        track_key: selectedTrack.track_key,
+                        num_recommendations: 30
+                    })
                 });
                 const d = await r.json();
-                if (d.error) { alert(d.error); }
-                else if (d.recommendations?.length > 0) { await setupInitialPlaylist(d.recommendations, d.original_song); }
-                else { alert('추천곡을 찾을 수 없습니다. 다른 노래를 시도해보세요.'); }
-            } catch (e) { console.error('Initial recommendation error:', e); alert('추천 시스템에 연결할 수 없습니다.'); }
-            finally { btn.disabled = false; btn.textContent = '시작하기'; }
+                if (d.error) {
+                    alert(d.error);
+                }
+                else if (d.recommendations?.length > 0) {
+                    await setupInitialPlaylist(d.recommendations, selectedTrack);
+                }
+                else {
+                    alert('추천곡을 찾을 수 없습니다. 다른 노래를 시도해보세요.');
+                }
+            } catch (e) {
+                console.error('Initial recommendation error:', e);
+                alert('추천 시스템에 연결할 수 없습니다.');
+            }
         }
         async function setupInitialPlaylist(recommendations, originalSong) {
             try {
+                console.log(`🎵 Setting up initial playlist with ${recommendations.length} recommendations`);
+                console.log('Original song:', originalSong);
+
+                // recommendations에 track_key가 있는지 확인
+                const hasTrackKeys = recommendations.every(r => r.track_key || r.track?.track_key);
+                console.log(`Track keys present: ${hasTrackKeys}`);
+
                 const r = await fetch(`${API_BASE_URL}/find-spotify-tracks`, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ tracks: recommendations, access_token })
@@ -1032,8 +1106,15 @@
                     randomTracks.forEach(t => delete t[DIVERSE_TAG]);
                     diverseLock = false;
 
+                    // ✅ track_key를 각 트랙에 저장
+                    randomTracks.forEach((track, idx) => {
+                        if (!track.track_key && recommendations[idx]?.track_key) {
+                            track.track_key = recommendations[idx].track_key;
+                        }
+                    });
+
                     updateRecommendationMode('similar');
-                    logRecommendationList('SIMILAR', originalSong?.spotify_track || originalSong, randomTracks);
+                    logRecommendationList('SIMILAR', originalSong, randomTracks);
 
                     console.log(`🎵 Initial playlist created: ${randomTracks.length} tracks`);
                     document.getElementById('initialSongInput').classList.add('hidden');
@@ -1043,7 +1124,10 @@
                 } else {
                     alert('Spotify에서 추천곡들을 찾을 수 없습니다. 다른 노래를 시도해보세요.');
                 }
-            } catch (e) { console.error('Error setting up playlist:', e); alert('플레이리스트 생성 중 오류: ' + e.message); }
+            } catch (e) {
+                console.error('Error setting up playlist:', e);
+                alert('플레이리스트 생성 중 오류: ' + e.message);
+            }
         }
 
         async function searchInitialSongs() {
@@ -1065,21 +1149,44 @@
         }
         function displayInitialSearchResults(results) {
             const div = document.getElementById('initialSearchResults');
-            if (results.length === 0) { div.innerHTML = '<div class="error-message">검색 결과가 없습니다.</div>'; return; }
+            if (results.length === 0) {
+                div.innerHTML = '<div class="error-message">검색 결과가 없습니다.</div>';
+                return;
+            }
             let html = '<div class="recommendation-list" style="max-height:200px;">';
-            results.slice(0, 10).forEach(r => {
+            results.slice(0, 10).forEach((r, idx) => {
                 html += `
-          <div class="recommendation-item" onclick="selectInitialSong('${r.track.replace(/'/g, "\\'")}','${r.artist.replace(/'/g, "\\'")}')">
+          <div class="recommendation-item" data-track-idx="${idx}">
             <div class="rec-title">${r.track}</div>
             <div class="rec-artist">${r.artist} - ${r.album}</div>
           </div>`;
             });
-            html += '</div>'; div.innerHTML = html;
+            html += '</div>';
+            div.innerHTML = html;
+
+            // Attach click listeners with proper data
+            results.slice(0, 10).forEach((r, idx) => {
+                const elem = div.querySelector(`[data-track-idx="${idx}"]`);
+                if (elem) {
+                    elem.onclick = () => selectAndStartPlaylist({
+                        track_key: r.track_key,
+                        track: r.track,
+                        artist: r.artist,
+                        album: r.album
+                    });
+                }
+            });
         }
-        function selectInitialSong(songTitle, artistName) {
-            document.getElementById('initialSongTitle').value = songTitle;
-            document.getElementById('initialArtistName').value = artistName;
+
+        // ✅ 검색 결과에서 곡 선택 시 바로 재생 시작
+        async function selectAndStartPlaylist(trackData) {
+            console.log('Selected track:', trackData);
+            console.log('Track key being passed:', trackData.track_key);
             document.getElementById('initialSearchResults').innerHTML = '';
+            document.getElementById('initialSongTitle').value = `${trackData.track} - ${trackData.artist}`;
+
+            // 바로 추천 플레이리스트 시작
+            await startRecommendationPlaylist(trackData);
         }
 
         // ===== Controls =====
@@ -1097,10 +1204,11 @@
         document.getElementById('volumeUp').addEventListener('click', () => adjustVolume(0.1));
         document.getElementById('volumeDown').addEventListener('click', () => adjustVolume(-0.1));
 
-        // 엔터로 시작
+        // 엔터로 검색
         document.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('initialSongTitle').addEventListener('keypress', e => { if (e.key === 'Enter') startRecommendationPlaylist(); });
-            document.getElementById('initialArtistName').addEventListener('keypress', e => { if (e.key === 'Enter') startRecommendationPlaylist(); });
+            document.getElementById('initialSongTitle').addEventListener('keypress', e => {
+                if (e.key === 'Enter') searchInitialSongs();
+            });
         });
 
         // 디버그
