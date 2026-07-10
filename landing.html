@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dynplayer — 취향으로 발견하는 음악</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ===== HERO ===== */
+  .hero-outer {
+    position: relative;
+    height: 400vh;
+    background: #000;
+    z-index: 1;
+  }
+
+  .hero {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), var(--size));
+    grid-template-rows: repeat(var(--rows), var(--size));
+    gap: var(--gap);
+    place-content: center;
+    pointer-events: none;
+    --size: 90px;
+    --gap: 10px;
+    --cols: 16;
+    --rows: 7;
+  }
+
+  .hero-cover {
+    width: var(--size);
+    height: var(--size);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .hero-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .hero-cover.seed {
+    box-shadow: 0 0 0 3px #1db954, 0 0 18px rgba(29, 185, 84, 0.5);
+  }
+
+  .hero-cover.fill {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  .hero-cover.fill.visible {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* dim overlay so text is readable */
+  .hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.75) 100%);
+  }
+
+  .hero-text {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .hero-logo {
+    margin-bottom: 8px;
+  }
+
+  .hero-title {
+    font-size: 64px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1;
+  }
+
+  .hero-sub {
+    font-size: 20px;
+    color: rgba(255,255,255,0.65);
+    font-weight: 400;
+    letter-spacing: -0.3px;
+  }
+
+  .hero-cta {
+    margin-top: 24px;
+    background: #1db954;
+    color: #fff;
+    border: none;
+    padding: 14px 36px;
+    border-radius: 50px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .hero-cta:hover {
+    background: #1ed760;
+    transform: scale(1.04);
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: rgba(255,255,255,0.35);
+    font-size: 12px;
+    animation: bounce 2s infinite;
+  }
+  .scroll-hint svg { opacity: 0.5; }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(6px); }
+  }
+
+  /* ===== SECTIONS ===== */
+  section {
+    padding: 100px 48px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #1db954;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.15;
+    margin-bottom: 20px;
+  }
+
+  .section-desc {
+    font-size: 18px;
+    color: rgba(255,255,255,0.6);
+    line-height: 1.7;
+    max-width: 560px;
+  }
+
+  /* Feature cards */
+  .features {
+    padding: 80px 48px;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .feat-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .feat-card:hover {
+    border-color: rgba(29,185,84,0.4);
+    background: rgba(29,185,84,0.05);
+  }
+
+  .feat-icon {
+    width: 44px;
+    height: 44px;
+    background: rgba(29,185,84,0.15);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .feat-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .feat-desc {
+    font-size: 14px;
+    color: rgba(255,255,255,0.55);
+    line-height: 1.65;
+  }
+
+  /* Map section — sticky scroll */
+  .map-scroll-outer {
+    position: relative;
+    height: 400vh;
+    background: #000;
+    z-index: 1;
+  }
+
+  .map-scroll-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .map-section {
+    padding: 0 48px;
+    max-width: 1100px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: center;
+  }
+
+  .map-preview {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4/3;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  /* mini map dots */
+  .map-dot {
+    position: absolute;
+    border-radius: 6px;
+    overflow: hidden;
+    opacity: 0;
+    transform: translate(-50%,-50%) scale(0.6);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .map-dot.visible {
+    opacity: 1;
+    transform: translate(-50%,-50%) scale(1);
+  }
+  .map-dot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* CTA section */
+  .cta-section {
+    text-align: center;
+    padding: 120px 48px;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  .cta-section .section-title {
+    font-size: 52px;
+  }
+
+  .cta-btns {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 40px;
+  }
+
+  .btn-primary {
+    background: #1db954;
+    color: #fff;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 50px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .btn-primary:hover { background: #1ed760; transform: scale(1.04); }
+
+  .btn-secondary {
+    background: transparent;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 14px 32px;
+    border-radius: 50px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .btn-secondary:hover {
+    border-color: rgba(255,255,255,0.5);
+    background: rgba(255,255,255,0.06);
+  }
+
+  /* Divider */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: rgba(255,255,255,0.07);
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 40px;
+    color: rgba(255,255,255,0.25);
+    font-size: 13px;
+  }
+
+  /* Scroll-reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+
+  .pl-tag {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.6);
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .active-tag {
+    background: rgba(29,185,84,0.2);
+    border-color: #1db954;
+    color: #1db954;
+  }
+
+  .pl-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+    opacity: 0;
+    transform: translateX(40px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+  .pl-row.show {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .pl-cover {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: rgba(255,255,255,0.08);
+  }
+  .pl-info { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .pl-title { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pl-artist { font-size:12px; color:rgba(255,255,255,0.45); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pl-num { font-size:12px; color:rgba(255,255,255,0.2); font-weight:700; margin-left:auto; flex-shrink:0; }
+
+  @media (max-width: 768px) {
+    .features { grid-template-columns: 1fr; }
+    .map-section { grid-template-columns: 1fr; }
+    .hero-title { font-size: 40px; }
+    .section-title { font-size: 30px; }
+    .cta-section .section-title { font-size: 36px; }
+    .cta-btns { flex-direction: column; align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== HERO ===== -->
+<div class="hero-outer" id="heroOuter">
+<div class="hero" id="hero">
+  <div class="hero-grid" id="heroGrid"></div>
+  <div class="hero-overlay"></div>
+
+  <div class="hero-text">
+    <svg class="hero-logo" viewBox="0 0 32 32" width="56" height="56" aria-hidden="true">
+      <rect x="6" y="22" width="4" height="8" fill="#8a5a2b"/>
+      <rect x="7" y="2" width="2" height="2" fill="#32d66b"/>
+      <rect x="6" y="4" width="4" height="2" fill="#32d66b"/>
+      <rect x="5" y="6" width="6" height="3" fill="#32d66b"/>
+      <rect x="4" y="9" width="8" height="3" fill="#27bf58"/>
+      <rect x="3" y="12" width="10" height="4" fill="#21ad4d"/>
+      <rect x="2" y="16" width="12" height="4" fill="#1b9b43"/>
+      <rect x="1" y="20" width="14" height="4" fill="#168a39"/>
+      <rect x="22" y="22" width="4" height="8" fill="#8a5a2b"/>
+      <rect x="23" y="2" width="2" height="2" fill="#32d66b"/>
+      <rect x="22" y="4" width="4" height="2" fill="#32d66b"/>
+      <rect x="21" y="6" width="6" height="3" fill="#32d66b"/>
+      <rect x="20" y="9" width="8" height="3" fill="#27bf58"/>
+      <rect x="19" y="12" width="10" height="4" fill="#21ad4d"/>
+      <rect x="18" y="16" width="12" height="4" fill="#1b9b43"/>
+      <rect x="17" y="20" width="14" height="4" fill="#168a39"/>
+    </svg>
+    <h1 class="hero-title">Dynplayer</h1>
+    <p class="hero-sub">취향으로 발견하는 음악</p>
+    <a href="index.html" class="hero-cta">지금 시작하기</a>
+  </div>
+
+  <div class="scroll-hint">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    스크롤
+  </div>
+</div>
+</div><!-- /hero-outer -->
+
+<!-- ===== FEATURES ===== -->
+<div class="features">
+  <div class="feat-card reveal">
+    <div class="feat-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1db954" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+    </div>
+    <div class="feat-title">곡 검색</div>
+    <div class="feat-desc">트랙 이름 또는 키워드로 검색하세요. 원하는 분위기의 곡을 바로 찾을 수 있어요.</div>
+  </div>
+
+  <div class="feat-card reveal reveal-delay-1">
+    <div class="feat-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1db954" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </svg>
+    </div>
+    <div class="feat-title">AI 추천</div>
+    <div class="feat-desc">클릭 한 번으로 비슷한 곡 15개를 추천받으세요. 장르, 분위기, 리듬까지 닮은 음악을 찾아드려요.</div>
+  </div>
+
+  <div class="feat-card reveal reveal-delay-2">
+    <div class="feat-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1db954" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+    </div>
+    <div class="feat-title">찜 & 홈 피드</div>
+    <div class="feat-desc">마음에 드는 곡을 저장하면, 찜한 곡 기반으로 매일 새로운 음악을 추천해드려요.</div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ===== MAP SECTION (sticky scroll) ===== -->
+<div class="map-scroll-outer" id="mapScrollOuter">
+  <div class="map-scroll-sticky">
+    <div class="map-section">
+      <div class="map-preview" id="mapPreview">
+        <!-- mini dots injected by JS -->
+      </div>
+      <div>
+        <div class="section-label">취향 지도</div>
+        <h2 class="section-title">내 음악 취향이<br>지도가 되다</h2>
+        <p class="section-desc">찜한 곡들과 비슷한 음악이 2D 공간에 펼쳐져요. 비슷한 장르와 분위기의 곡들이 가까이 모이고, 낯선 음악과의 거리가 한눈에 보여요. 지도를 탐험하며 새로운 취향을 발견하세요.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ===== PLAYLIST BUILDER (sticky scroll) ===== -->
+<div class="map-scroll-outer" id="plScrollOuter">
+  <div class="map-scroll-sticky">
+    <div class="map-section" style="direction:rtl;">
+      <div class="map-preview" id="playlistPreview" style="direction:ltr; overflow:hidden;">
+        <div style="padding:24px 20px; display:flex; flex-direction:column; gap:14px; height:100%;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="pl-tag active-tag">드라이브</span>
+            <span class="pl-tag">새벽</span>
+            <span class="pl-tag">감성</span>
+            <span class="pl-tag">R&amp;B</span>
+          </div>
+          <div id="plList" style="display:flex; flex-direction:column; gap:8px; overflow:hidden;"></div>
+        </div>
+      </div>
+      <div style="direction:ltr;">
+        <div class="section-label">플레이리스트 빌더</div>
+        <h2 class="section-title">키워드에 맞는<br>플레이리스트를<br>완성하다</h2>
+        <p class="section-desc">분위기, 장르, 상황을 키워드로 입력하면 AI가 어울리는 곡들로 플레이리스트를 만들어드려요. 드라이브, 공부, 새벽 감성 — 원하는 무드 그대로.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ===== CTA ===== -->
+<div class="cta-section">
+  <div class="section-label reveal" style="text-align:center">지금 바로</div>
+  <h2 class="section-title reveal reveal-delay-1">음악 취향을 탐험하세요</h2>
+  <p class="section-desc reveal reveal-delay-2" style="margin: 0 auto; text-align:center;">로그인 없이도 검색과 추천을 이용할 수 있어요.</p>
+  <div class="cta-btns reveal reveal-delay-2">
+    <a href="index.html" class="btn-primary">Dynplayer 시작하기</a>
+    <a href="index.html" class="btn-secondary">로그인 없이 이용</a>
+  </div>
+</div>
+
+<footer>
+  © 2025 Dynplayer · <a href="https://github.com/Eoo0m/adaptive-music-player-backend" style="color:rgba(255,255,255,0.3); text-decoration:none;">GitHub</a>
+</footer>
+
+<script>
+const BASE = 'https://yxihvsnrszafmluyjqke.supabase.co/storage/v1/object/public/new_cover_image/';
+
+// Seed — 초록 테두리로 강조될 커버들
+const SEED_URLS = [
+  '7tI8dRuH2Yc6RuoTjxo4dU','6rZ1ZoOM1FaX3RU5FXUDlk','1CPZ5BxNNd0n0nF4Orb9JS',
+  '5wPnPIZS8wr4lPNLz4qvHK','1yqdD2ScjkqvaNBUzPQ4vR','5PCOOngROV9jWsUViSy4Ed',
+  '3qhlB30KknSejmIvZZLjOD','0VjIjW4GlUZAMYd2vXMi3b','7qiZfU4dY1lWllzX7mPBI3',
+  '6UelLqGlWMcVH1E5c4H7lY',
+].map(id => BASE + id + '.webp');
+
+// Fill — 스크롤에 따라 채워질 커버들
+const FILL_URLS = [
+  '7G7mSV4BebkoHWwKTDvXu9','27xkOIER6uDLKALIelHylZ','33TCfb4mgWlCTzxb1q21r9',
+  '32lSgbCqRcIOyUSnfuUZEQ','6dOtVTDdiauQNBQEDOtlAB','1k0JAiH11gHL9dc5dfQjQr',
+  '2plbrEY59IikOBgBGLjaoe','0PBTlQ84CBJF0tBnKGmQa6','2WfaOiMkCvy7F5fcp2zZ8L',
+  '3Ua0m0YmEjrMi9XErKcNiR','2KslE17cAJNHTsI2MI0jb2','7j31rVgGX9Q2blT92VBEA0',
+  '3AJwUDP919kvQ9QcozQPxg','3vkCueOmm7xQDoJ17W1Pm3','6Qyc6fS4DsZjB2mRW9DsQs',
+  '1aKvZDoLGkNMxoRYgkckZG','1JSTJqkT5qHq8MDJnJbRE1','3LWVXp636uLT356Rj08Jaz',
+  '12hMMUrB2JxmNRtptwwqNo','3cZajhyr8LmtPfHZ9296tj','5rb9QrpfcKFHM1EUbSIurX',
+  '7BKLCZ1jbUBVqRi2FVlTVw','5vNRhkKd0yEAg8suGBpjeY','1BxfuPKGuaTgP7aM0Bbdwr',
+  '5H1sKFMzDeMtXwND3V6hRY','1rIKgCH4H52lrvDcz50hS8','2374M0fQpWi3dLnB54qaLX',
+  '2qSkIjg1o9h3YT9RAgYN75','5h1BN75CEh8wdSwE1xrbSe','32OlwWuMpZ6b0aN2RZOeMS',
+  '55lijDD6OAjLFFUHU9tcDm','0tgVpDi06FyKpA1z0VMD4v','0a4MMyCrzT0En247IhqZbD',
+  '1agDCV4zQqaFwJQNsTgmL1','3r8RuvgbX9s7ammBn07D3W','53iuhJlwXhSER5J2IYYv1W',
+  '2tpWsVSb9UEmDRxAl1zhX1','0bYg9bo50gSsH3LtXe2SQn','3xKsf9qdS1CyvXSMEid6g8',
+  '0KKkJNfGyhkQ5aFogxQAPU','7m18pBAwjGPROTAf6V2cbw','1qbmS6ep2hbBRaEZFpn7BX',
+  '0HPD5WQqrq7wPWR7P7Dw1i','4bjN59DRXFRxBE1g5ne6B1','0CAfXk7DXMnon4gLudAp7J',
+  '2N9miXnewVmUrgl6JSK1FI','1mea3bSkSGXuIRvnydlB5b','4h9wh7iOZ0GGn8QVp4RAOB',
+  '6Pr8dl4AKpZ95bYMw5s7oA','4cluDES4hQEUhmXj6TXkSo','4RvWPyQ5RL0ao9LPZeSouE',
+  '5XeFesFbtLpXzIVDNQP22n','4uUG5RXrOk84mYEfFvj3cK','0ofHAoxe9vBkTCp2UQIavz',
+  '2QjOHCTQ1Jl3zawyYOpxh6','50kpGaPAhYJ3sGmk6vplg0','7uoFMmxln0GPXQ0AcCBXRq',
+  '4SqWKzw0CbA05TGszDgMlc','40riOy7x9W7GXjyGp4pjAv','0fK7ie6XwGxQTIkpFoWkd1',
+  '20I6sIOMTCkB6w7ryavxtO','3cHyrEgdyYRjgJKSOiOtcS','5BqwC9kOBbqYkzdOKeXFFk',
+  '4QNpBfC0zvjKqPJcyqBy9W','3d2bsbugow8JiNvuaRupFH','4p0uVFAXKUISu8yp9gNtWE',
+  '1TfqLAPs4K3s2rJMoCokcS','6sGIMrtIzQjdzNndVxe397','6I9VzXrHxO9rA9A5euc8Ak',
+  '7D0RhFcb3CrfPuTJ0obrod','6AI3ezQ4o3HUoP6Dhudph3','3be9ACTxtcL6Zm4vJRUiPG',
+  '58BWnoFDNaeM0vwA0K3fqb','4xF4ZBGPZKxECeDFrqSAG4','5sdQOyqq2IDhvmx2lHOpwd',
+  '65FftemJ1DbbZ45DUfHJXE','2HRgqmZQC0MC7GeNuDIXHN','0WbMK4wrZ1wFSty9F7FCgu',
+  '19Hg1UCZaCdpHB37L7x63X','0lizgQ7Qw35od7CYaoMBZb','7CyPwkp0oE8Ro9Dd5CUDjW',
+  '1xOqGUkyxGQRdCvGpvWKmL','5HlRJ3ZIO1fOPXqKNAWrmT','32SrQzg34vQiYjyzjg3wum',
+  '0ct6r3EGTcMLPtrXHDvVjc','7wLJ4xzxNss5abZ1kXs242','0pqnGHJpmpxLKifKRmU6WP',
+  '0FTmksd2dxiE5e3rWyJXs6','7JJmb5XwzOO8jgpou264Ml','6qafqn8bBMy7t5c5WqpyRk',
+  '7ne4VBA60CxGM75vw0EYad','6YUTL4dYpB9xZO5qExPf05','4p7DTkyrKqT98xlIwYYfXz',
+  '2tUBqZG2AbRi7Q0BIrVrEj','6RUKPb4LETWmmr3iAEQktW','6oNLSQX8bcAdbCElZYju3v',
+  '1JaG8Dq7OF9EV83vBenUAV','02sy7FAs8dkDNYsHp4Ul3f','2pIUpMhHL6L9Z5lnKxJJr9',
+  '3koCCeSaVUyrRo3N2gHrd8','2N0SPREDYqILVEFSsWF5N5','70LcF31zb1H0PyJoS1Sx1r',
+  '4Dvkj6JhhA12EX05fT7y2e','3QaPy1KgI7nu9FJEQUgn6h','56v8WEnGzLByGsDAXDiv4d',
+  '0O45fw2L5vsWpdsOdXwNAR','2FRnf9qhLbvw8fu4IBXx78','4356Typ82hUiFAynbLYbPn',
+  '4VxTzYm00mg82MuoT35Ja7','5XWlyfo0kZ8LF7VSyfS4Ew','2VNpT9fRk1kyksT0S4coZR',
+  '3sK8wGT43QFpWrvNQsrQya','5aIVCx5tnk0ntmdiinnYvw','6epn3r7S14KUqlReYr77hA',
+  '4kbj5MwxO1bq9wjT5g9HaA','4iJyoBOLtHqaGxP12qzhQI','4xqrdfXkTW4T0RauPLv3WA',
+  '6tNQ70jh4OwmPGpYy6R2o9','45J4avUb9Ni0bnETYaYFVJ','42VsgItocQwOQC3XWZ8JNA',
+  '3U4isOIWM3VvDubwSI3y7a','6ztstiyZL6FXzh4aG46ZPD','7x9aauaA9cu6tyfpHnqDLo',
+  '5HCyWlXZPP0y6Gqq8TgA20','7ef4DlsgrMEH11cDZd32M6','3rUGC1vUpkDG9CZFHMur1t',
+  '5Fhr3wqeieN5WDkAsqL1JJ',
+].map(id => BASE + id + '.webp');
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function init() {
+  const seedCovers = shuffle(SEED_URLS).map(url => ({ url }));
+  const fillCovers = shuffle(FILL_URLS).map(url => ({ url }));
+  buildHeroGrid(seedCovers, fillCovers);
+  buildMiniMap(seedCovers, fillCovers);
+}
+
+// ===== Hero grid =====
+function buildHeroGrid(seedCovers, fillCovers) {
+  const grid = document.getElementById('heroGrid');
+  const COLS = 16, ROWS = 7;
+  const TOTAL = COLS * ROWS;
+  const NUM_SEEDS = Math.min(seedCovers.length, 8);
+
+  // seed 위치 선택 (가장자리 제외)
+  const seedPositions = new Set();
+  let tries = 0;
+  while (seedPositions.size < NUM_SEEDS && tries++ < 500) {
+    const idx = Math.floor(Math.random() * TOTAL);
+    const col = idx % COLS, row = Math.floor(idx / COLS);
+    if (col > 1 && col < COLS - 2 && row > 0 && row < ROWS - 1) seedPositions.add(idx);
+  }
+  const seedArr = [...seedPositions];
+
+  let fillIdx = 0;
+  const cells = [];
+
+  for (let i = 0; i < TOTAL; i++) {
+    const div = document.createElement('div');
+    div.className = 'hero-cover';
+
+    if (seedPositions.has(i)) {
+      div.classList.add('seed');
+      const cover = seedCovers[seedArr.indexOf(i) % seedCovers.length];
+      applycover(div, cover);
+    } else {
+      div.classList.add('fill');
+      const cover = fillCovers[fillIdx % fillCovers.length];
+      fillIdx++;
+      applycover(div, cover);
+    }
+
+    grid.appendChild(div);
+    cells.push(div);
+  }
+
+  // sticky 스크롤 기반 fill 등장
+  const fills = shuffle(cells.filter(c => c.classList.contains('fill')));
+  const outer = document.getElementById('heroOuter');
+
+  function onScroll() {
+    const rect = outer.getBoundingClientRect();
+    const outerH = outer.offsetHeight;
+    const viewH = window.innerHeight;
+    const scrolled = -rect.top;
+    const scrollable = outerH - viewH;
+    const progress = Math.max(0, Math.min(1, scrolled / scrollable));
+    const toShow = Math.floor(progress * fills.length);
+    fills.forEach((el, i) => el.classList.toggle('visible', i < toShow));
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+}
+
+function applycover(div, cover) {
+  if (cover.url) {
+    const img = document.createElement('img');
+    img.src = cover.url;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.onerror = () => {
+      img.remove();
+      div.style.background = `hsl(${Math.floor(Math.random()*360)},30%,18%)`;
+    };
+    div.appendChild(img);
+  } else {
+    div.style.background = `hsl(${cover.hue},30%,18%)`;
+  }
+}
+
+// ===== Mini map dots (sticky scroll fill) =====
+function buildMiniMap(seedCovers, fillCovers) {
+  const preview = document.getElementById('mapPreview');
+  const outer = document.getElementById('mapScrollOuter');
+
+  // seed dots 먼저, fill dots 나중에 채워짐
+  const dotLayout = [
+    // seeds — 처음부터 보임
+    { x: 38, y: 40, size: 44, seed: true  },
+    { x: 70, y: 50, size: 40, seed: true  },
+    { x: 20, y: 25, size: 38, seed: true  },
+    { x: 65, y: 75, size: 38, seed: true  },
+    // fills — 스크롤로 채워짐
+    { x: 55, y: 20, size: 34, seed: false },
+    { x: 15, y: 60, size: 30, seed: false },
+    { x: 80, y: 30, size: 32, seed: false },
+    { x: 48, y: 65, size: 28, seed: false },
+    { x: 82, y: 65, size: 30, seed: false },
+    { x: 10, y: 40, size: 26, seed: false },
+    { x: 58, y: 48, size: 28, seed: false },
+    { x: 30, y: 75, size: 32, seed: false },
+    { x: 72, y: 22, size: 26, seed: false },
+    { x: 25, y: 55, size: 24, seed: false },
+    { x: 50, y: 35, size: 28, seed: false },
+    { x: 88, y: 45, size: 24, seed: false },
+  ];
+
+  const NUM_SEEDS = dotLayout.filter(d => d.seed).length;
+  const dots = [];
+  let si = 0, fi = 0;
+
+  dotLayout.forEach((d, i) => {
+    const cover = d.seed ? seedCovers[si++ % seedCovers.length] : fillCovers[fi++ % fillCovers.length];
+    const el = document.createElement('div');
+    el.className = 'map-dot';
+    el.style.cssText = `
+      left:${d.x}%; top:${d.y}%;
+      width:${d.size}px; height:${d.size}px;
+      border-radius:${Math.round(d.size * 0.18)}px;
+      ${d.seed ? 'box-shadow:0 0 0 2.5px #1db954,0 0 14px rgba(29,185,84,0.45);' : ''}
+    `;
+
+    if (cover && cover.url) {
+      const img = document.createElement('img');
+      img.src = cover.url;
+      img.alt = '';
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+      img.onerror = () => { el.style.background = `hsl(${Math.floor(Math.random()*360)},35%,20%)`; };
+      el.appendChild(img);
+    } else {
+      el.style.background = `hsl(${Math.floor(Math.random()*360)},35%,20%)`;
+    }
+
+    preview.appendChild(el);
+    dots.push({ el, seed: d.seed });
+  });
+
+  // seed dots는 처음부터 보임
+  dots.filter(d => d.seed).forEach(d => d.el.classList.add('visible'));
+
+  // fill dots는 스크롤 진행에 따라 순서대로 등장
+  const fillDots = dots.filter(d => !d.seed);
+
+  function onScroll() {
+    const rect = outer.getBoundingClientRect();
+    const outerH = outer.offsetHeight;
+    const viewH = window.innerHeight;
+    // progress: 0 = 섹션 시작, 1 = 섹션 끝
+    const scrolled = -rect.top;
+    const scrollable = outerH - viewH;
+    const progress = Math.max(0, Math.min(1, scrolled / scrollable));
+
+    const toShow = Math.round(progress * fillDots.length);
+    fillDots.forEach((d, i) => {
+      d.el.classList.toggle('visible', i < toShow);
+    });
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+}
+
+// ===== Scroll reveal =====
+(function initReveal() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+})();
+
+// ===== Playlist builder preview (sticky scroll) =====
+(function buildPlaylistPreview() {
+  const tracks = [
+    { title: 'Nightfall Drive', artist: 'wave to earth', url: FILL_URLS[0] },
+    { title: 'Retrograde', artist: 'DPR LIVE', url: FILL_URLS[1] },
+    { title: '새벽 세시', artist: '백예린', url: FILL_URLS[2] },
+    { title: 'Stargazing', artist: 'Crush', url: FILL_URLS[3] },
+    { title: 'Paranoia', artist: 'Zion.T', url: FILL_URLS[4] },
+    { title: 'After Hours', artist: 'The Weeknd', url: FILL_URLS[5] },
+  ];
+
+  const list = document.getElementById('plList');
+  const outer = document.getElementById('plScrollOuter');
+
+  const rows = tracks.map((t, i) => {
+    const row = document.createElement('div');
+    row.className = 'pl-row';
+    row.innerHTML = `
+      <span class="pl-num">${String(i+1).padStart(2,'0')}</span>
+      <img class="pl-cover" src="${t.url}" alt="" onerror="this.style.background='#1a1a1a'">
+      <div class="pl-info">
+        <span class="pl-title">${t.title}</span>
+        <span class="pl-artist">${t.artist}</span>
+      </div>
+    `;
+    list.appendChild(row);
+    return row;
+  });
+
+  function onScroll() {
+    const rect = outer.getBoundingClientRect();
+    const outerH = outer.offsetHeight;
+    const viewH = window.innerHeight;
+    const scrolled = -rect.top;
+    const scrollable = outerH - viewH;
+    const progress = Math.max(0, Math.min(1, scrolled / scrollable));
+    const toShow = Math.round(progress * rows.length);
+    rows.forEach((row, i) => row.classList.toggle('show', i < toShow));
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+})();
+
+init();
+</script>
+</body>
+</html>
