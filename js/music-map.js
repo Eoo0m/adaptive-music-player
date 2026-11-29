@@ -52,13 +52,13 @@ async function fetchMusicMapData(forceRefresh = false) {
     let trackKeys = [];
 
     if (lastFavorites && lastFavorites.length > 0) {
-        trackKeys = lastFavorites.slice(0, 100).map(f => f.track_key);
+        trackKeys = lastFavorites.slice(0, 40).map(f => f.track_key);
     } else {
         try {
             const res = await fetch(`${API_BASE_URL}/favorites`, { headers: getAuthHeaders() });
             if (res.ok) {
                 const data = await res.json();
-                trackKeys = (data.favorites || []).slice(0, 100).map(f => f.track_key);
+                trackKeys = (data.favorites || []).slice(0, 40).map(f => f.track_key);
             }
         } catch(e) {}
     }
@@ -103,7 +103,7 @@ async function fetchMusicMapData(forceRefresh = false) {
     const res = await fetch(`${API_BASE_URL}/music-map`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ track_keys: trackKeys, fill_per_seed: trackKeys.length > 40 ? 20 : trackKeys.length > 20 ? 5 : trackKeys.length > 10 ? 3 : 5 })
+        body: JSON.stringify({ track_keys: trackKeys, fill_per_seed: trackKeys.length > 20 ? 2 : trackKeys.length > 10 ? 3 : 5 })
     });
     if (!res.ok) throw new Error(await res.text());
     const data = await res.json();
@@ -232,11 +232,13 @@ function renderMusicMap(canvas, tracks) {
     });
 
     const images = {};
-    const TARGET_SCALE = window.innerWidth <= 768 ? 0.65 : 0.95;
+    const TARGET_SCALE = window.innerWidth <= 768 ? 0.42 : 0.6;
     const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
-    // px=0,py=0이 격자 중심 → 화면 중앙
-    const initX = lw() / 2;
-    const initY = lh() / 2;
+    // 모든 트랙의 실제 평균 좌표를 구해 화면 중앙에 맞춤
+    const avgPx = grid.reduce((s, g) => s + g.px, 0) / grid.length;
+    const avgPy = grid.reduce((s, g) => s + g.py, 0) / grid.length;
+    const initX = lw() / 2 - avgPx * TARGET_SCALE;
+    const initY = lh() / 2 - avgPy * TARGET_SCALE;
     let cam = { x: initX, y: initY, scale: TARGET_SCALE, tx: initX, ty: initY };
     let destroyed = false;
 
@@ -458,7 +460,6 @@ function renderMusicMap(canvas, tracks) {
                 ctx.stroke(); ctx.restore();
             }
         }
-        updateMapDotsBtn();
     }
 
     const oldWrap = canvas.parentElement;
@@ -481,40 +482,7 @@ function renderMusicMap(canvas, tracks) {
 
     const mapTooltip = document.getElementById('mapTooltip');
 
-    // ... 버튼 overlay (canvas 위 fixed DOM)
-    let mapDotsBtn = document.getElementById('mapDotsBtn');
-    if (!mapDotsBtn) {
-        mapDotsBtn = document.createElement('button');
-        mapDotsBtn.id = 'mapDotsBtn';
-        mapDotsBtn.className = 'map-dots-btn';
-        mapDotsBtn.innerHTML = '<span></span><span></span><span></span>';
-        document.body.appendChild(mapDotsBtn);
-    }
-    mapDotsBtn.style.display = 'none';
-    let mapDotsBtnTrack = null;
-
-    function updateMapDotsBtn() {
-        if (isDragging || !hoveredItem) {
-            mapDotsBtn.style.display = 'none';
-            return;
-        }
-        const { screenX: sx, screenY: sy, screenHalf: half } = hoveredItem;
-        if (sx === undefined) { mapDotsBtn.style.display = 'none'; return; }
-        const rect = canvas.getBoundingClientRect();
-        const left = rect.left + sx + half * 0.55;
-        const top = rect.top + sy - half * 0.55;
-        mapDotsBtn.style.left = left + 'px';
-        mapDotsBtn.style.top = top + 'px';
-        mapDotsBtn.style.display = 'flex';
-        mapDotsBtnTrack = hoveredItem.track;
-    }
-
-    mapDotsBtn.onclick = e => {
-        e.stopPropagation();
-        if (mapDotsBtnTrack) _openTrackMenu(e, mapDotsBtnTrack, mapDotsBtn, {});
-    };
-
-    const onMapDestroy = () => { mapDotsBtn.style.display = 'none'; };
+    const onMapDestroy = () => {};
 
     const onMouseMove = e => {
         if (!isDragging) return;
@@ -571,7 +539,6 @@ function renderMusicMap(canvas, tracks) {
         lastDragPos={x:e.clientX,y:e.clientY}; velocity={x:0,y:0};
         newWrap.style.cursor='grabbing';
         selectedItem=null;
-        mapDotsBtn.style.display='none';
     });
     window.addEventListener('mouseup', e => {
         if (!isDragging) return;
@@ -594,9 +561,13 @@ function renderMusicMap(canvas, tracks) {
     });
     newWrap.addEventListener('wheel', e => {
         e.preventDefault();
-        // 스크롤 → 이동 (확대/축소 없음)
-        cam.tx -= e.deltaX * 1.2;
-        cam.ty -= e.deltaY * 1.2;
+        const delta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 100);
+        const f = 1 - delta * 0.0008;
+        const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, cam.scale * f));
+        const sf = newScale / cam.scale;
+        cam.tx=e.clientX-(e.clientX-cam.tx)*sf; cam.ty=e.clientY-(e.clientY-cam.ty)*sf;
+        cam.x=e.clientX-(e.clientX-cam.x)*sf; cam.y=e.clientY-(e.clientY-cam.y)*sf;
+        cam.scale=newScale;
         clampCam();
     },{passive:false});
     newWrap.addEventListener('dblclick', e => {
