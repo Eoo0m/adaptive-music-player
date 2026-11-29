@@ -165,12 +165,7 @@ async function showMusicMap() {
         wrap.classList.remove('hidden');
         loading.classList.add('hidden');
         empty.classList.add('hidden');
-        // loop가 살아있으면 카메라만 중앙으로, 없으면 새로 렌더링
-        if (_mapLoopDestroy && window._mapCenterCam) {
-            window._mapCenterCam();
-        } else {
-            renderMusicMap(canvas, lastMapData.tracks);
-        }
+        renderMusicMap(canvas, lastMapData.tracks);
         return;
     }
 
@@ -239,20 +234,13 @@ function renderMusicMap(canvas, tracks) {
     const images = {};
     const TARGET_SCALE = window.innerWidth <= 768 ? 0.65 : 0.95;
     const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
-    const minPx = Math.min(...grid.map(g => g.px));
-    const maxPx = Math.max(...grid.map(g => g.px));
-    const minPy = Math.min(...grid.map(g => g.py));
-    const maxPy = Math.max(...grid.map(g => g.py));
-    const centerPx = (minPx + maxPx) / 2 + COVER / 2;
-    const centerPy = (minPy + maxPy) / 2 + COVER / 2;
+    // 격자 bounding box 중앙을 화면 중앙에 맞춤
+    const _pxArr = grid.map(g => g.px), _pyArr = grid.map(g => g.py);
+    const centerPx = (Math.min(..._pxArr) + Math.max(..._pxArr)) / 2 + COVER / 2;
+    const centerPy = (Math.min(..._pyArr) + Math.max(..._pyArr)) / 2 + COVER / 2;
     const initX = lw() / 2 - centerPx * TARGET_SCALE;
     const initY = lh() / 2 - centerPy * TARGET_SCALE;
     let cam = { x: initX, y: initY, scale: TARGET_SCALE, tx: initX, ty: initY };
-    window._mapCenterCam = () => {
-        cam.tx = lw() / 2 - centerPx * TARGET_SCALE;
-        cam.ty = lh() / 2 - centerPy * TARGET_SCALE;
-        cam.x = cam.tx; cam.y = cam.ty;
-    };
     let destroyed = false;
 
     const PAD = COVER * 2;
