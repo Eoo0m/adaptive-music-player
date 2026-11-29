@@ -234,11 +234,15 @@ function renderMusicMap(canvas, tracks) {
     const images = {};
     const TARGET_SCALE = window.innerWidth <= 768 ? 0.65 : 0.95;
     const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
-    // 모든 트랙의 실제 평균 좌표를 구해 화면 중앙에 맞춤
-    const avgPx = grid.reduce((s, g) => s + g.px, 0) / grid.length;
-    const avgPy = grid.reduce((s, g) => s + g.py, 0) / grid.length;
-    const initX = lw() / 2 - avgPx * TARGET_SCALE;
-    const initY = lh() / 2 - avgPy * TARGET_SCALE;
+    // 격자 bounding box 중앙을 화면 중앙에 맞춤 (커버 크기 절반 보정 포함)
+    const minPx = Math.min(...grid.map(g => g.px));
+    const maxPx = Math.max(...grid.map(g => g.px));
+    const minPy = Math.min(...grid.map(g => g.py));
+    const maxPy = Math.max(...grid.map(g => g.py));
+    const centerPx = (minPx + maxPx) / 2 + COVER / 2;
+    const centerPy = (minPy + maxPy) / 2 + COVER / 2;
+    const initX = lw() / 2 - centerPx * TARGET_SCALE;
+    const initY = lh() / 2 - centerPy * TARGET_SCALE;
     let cam = { x: initX, y: initY, scale: TARGET_SCALE, tx: initX, ty: initY };
     let destroyed = false;
 
@@ -331,8 +335,8 @@ function renderMusicMap(canvas, tracks) {
         // 뮤직맵 탭이 처음 표시될 때 카메라 중앙 초기화
         if (!_camInitialized) {
             _camInitialized = true;
-            const cx = lw() / 2 - avgPx * TARGET_SCALE;
-            const cy = lh() / 2 - avgPy * TARGET_SCALE;
+            const cx = lw() / 2 - centerPx * TARGET_SCALE;
+            const cy = lh() / 2 - centerPy * TARGET_SCALE;
             cam.tx = cx; cam.ty = cy;
             cam.x = cx; cam.y = cy;
             clampCam();
