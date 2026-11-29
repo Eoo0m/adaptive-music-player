@@ -320,7 +320,10 @@ function renderMusicMap(canvas, tracks) {
     function loop() {
         if (destroyed) return;
         requestAnimationFrame(loop);
-        if (document.getElementById('mapView').classList.contains('hidden')) return;
+        if (document.getElementById('mapView').classList.contains('hidden')) {
+            mapDotsBtn.style.display = 'none';
+            return;
+        }
 
         if (!isDragging && mousePos.x >= 0) {
             const EDGE = 0.1;
