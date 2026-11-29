@@ -52,13 +52,13 @@ async function fetchMusicMapData(forceRefresh = false) {
     let trackKeys = [];
 
     if (lastFavorites && lastFavorites.length > 0) {
-        trackKeys = lastFavorites.slice(0, 40).map(f => f.track_key);
+        trackKeys = lastFavorites.slice(0, 100).map(f => f.track_key);
     } else {
         try {
             const res = await fetch(`${API_BASE_URL}/favorites`, { headers: getAuthHeaders() });
             if (res.ok) {
                 const data = await res.json();
-                trackKeys = (data.favorites || []).slice(0, 40).map(f => f.track_key);
+                trackKeys = (data.favorites || []).slice(0, 100).map(f => f.track_key);
             }
         } catch(e) {}
     }
@@ -103,7 +103,7 @@ async function fetchMusicMapData(forceRefresh = false) {
     const res = await fetch(`${API_BASE_URL}/music-map`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ track_keys: trackKeys, fill_per_seed: trackKeys.length > 20 ? 2 : trackKeys.length > 10 ? 3 : 5 })
+        body: JSON.stringify({ track_keys: trackKeys, fill_per_seed: trackKeys.length > 40 ? 20 : trackKeys.length > 20 ? 5 : trackKeys.length > 10 ? 3 : 5 })
     });
     if (!res.ok) throw new Error(await res.text());
     const data = await res.json();
@@ -232,7 +232,7 @@ function renderMusicMap(canvas, tracks) {
     });
 
     const images = {};
-    const TARGET_SCALE = window.innerWidth <= 768 ? 0.42 : 0.6;
+    const TARGET_SCALE = window.innerWidth <= 768 ? 0.52 : 0.75;
     const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
     // 모든 트랙의 실제 평균 좌표를 구해 화면 중앙에 맞춤
     const avgPx = grid.reduce((s, g) => s + g.px, 0) / grid.length;
