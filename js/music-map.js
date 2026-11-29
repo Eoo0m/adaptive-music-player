@@ -234,11 +234,9 @@ function renderMusicMap(canvas, tracks) {
     const images = {};
     const TARGET_SCALE = window.innerWidth <= 768 ? 0.65 : 0.95;
     const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
-    // 모든 트랙의 실제 평균 좌표를 구해 화면 중앙에 맞춤
-    const avgPx = grid.reduce((s, g) => s + g.px, 0) / grid.length;
-    const avgPy = grid.reduce((s, g) => s + g.py, 0) / grid.length;
-    const initX = lw() / 2 - avgPx * TARGET_SCALE;
-    const initY = lh() / 2 - avgPy * TARGET_SCALE;
+    // px=0,py=0이 격자 중심 → 화면 중앙
+    const initX = lw() / 2;
+    const initY = lh() / 2;
     let cam = { x: initX, y: initY, scale: TARGET_SCALE, tx: initX, ty: initY };
     let destroyed = false;
 
