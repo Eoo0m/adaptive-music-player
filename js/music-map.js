@@ -314,12 +314,11 @@ function renderMusicMap(canvas, tracks) {
     let mousePos = { x: -1, y: -1 };
     let velocity = { x: 0, y: 0 };
     let lastDragPos = { x: 0, y: 0 };
-    const mapViewEl = document.getElementById('mapView');
 
     function loop() {
         if (destroyed) return;
         requestAnimationFrame(loop);
-        if (mapViewEl.classList.contains('hidden')) return;
+        if (document.getElementById('mapView').classList.contains('hidden')) return;
 
         if (!isDragging && mousePos.x >= 0) {
             const EDGE = 0.1;
@@ -389,9 +388,12 @@ function renderMusicMap(canvas, tracks) {
             const { sx, sy } = toScreen(curPx, curPy);
             const hs = hoverScales.get(track.track_key) || 1;
 
+            const ndx = (sx - cx) / (lw() * 0.48);
+            const ndy = (sy - cy) / (lh() * 0.48);
+            const pf = Math.max(0.3, 1 - Math.sqrt(ndx*ndx+ndy*ndy) * 0.58);
             const isPlaying = playerIsPlaying && playerCurrentTrack && playerCurrentTrack.track_key === track.track_key;
             const pulse = isPlaying ? (1 + 0.07 * Math.sin(Date.now() / 280)) : 1;
-            const size = COVER * cam.scale * hs * pulse;
+            const size = COVER * cam.scale * hs * pf * pulse;
             const half = size / 2;
 
             item.screenX = sx; item.screenY = sy; item.screenHalf = half;
