@@ -317,12 +317,25 @@ function renderMusicMap(canvas, tracks) {
     let velocity = { x: 0, y: 0 };
     let lastDragPos = { x: 0, y: 0 };
 
+    let _camInitialized = false;
+
     function loop() {
         if (destroyed) return;
         requestAnimationFrame(loop);
         if (document.getElementById('mapView').classList.contains('hidden')) {
             mapDotsBtn.style.display = 'none';
+            _camInitialized = false;
             return;
+        }
+
+        // 뮤직맵 탭이 처음 표시될 때 카메라 중앙 초기화
+        if (!_camInitialized) {
+            _camInitialized = true;
+            const cx = lw() / 2 - avgPx * TARGET_SCALE;
+            const cy = lh() / 2 - avgPy * TARGET_SCALE;
+            cam.tx = cx; cam.ty = cy;
+            cam.x = cx; cam.y = cy;
+            clampCam();
         }
 
         if (!isDragging && mousePos.x >= 0) {

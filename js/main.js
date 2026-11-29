@@ -165,18 +165,22 @@ function openTrackOnYouTube(track, candidateKeys = currentCandidateKeys, keepQue
     }
     logAction('play', { selected_track_key: track.track_key, candidate_track_keys: candidateKeys });
     if (currentTab === 'map') playerMoveCamToTrack(track.track_key);
-    updatePlayerWidget(track, false);
-    document.getElementById('playerNextLoading')?.classList.remove('hidden');
 
     const mode = getPlayMode();
     if (mode === 'apple' && musicKitInstance && musicKitInstance.isAuthorized) {
+        updatePlayerWidget(track, false);
+        document.getElementById('playerNextLoading')?.classList.remove('hidden');
         playWithAppleMusic(track);
-    } else if (mode === 'spotify') {
-        const q = encodeURIComponent(getTrackTitle(track) + ' ' + getTrackArtist(track));
-        window.open(`https://open.spotify.com/search/${q}`, '_blank');
     } else {
-        // youtube (default)
-        window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(getTrackTitle(track) + ' ' + getTrackArtist(track))}`, '_blank');
+        // YouTube/Spotify: 플레이어 숨기고 외부 링크로
+        const widget = document.getElementById('playerWidget');
+        if (widget) widget.classList.add('hidden');
+        if (mode === 'spotify') {
+            const q = encodeURIComponent(getTrackTitle(track) + ' ' + getTrackArtist(track));
+            window.open(`https://open.spotify.com/search/${q}`, '_blank');
+        } else {
+            window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(getTrackTitle(track) + ' ' + getTrackArtist(track))}`, '_blank');
+        }
     }
 }
 
