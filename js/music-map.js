@@ -243,16 +243,16 @@ function renderMusicMap(canvas, tracks) {
     let cam = { x: initX, y: initY, scale: TARGET_SCALE, tx: initX, ty: initY };
     let destroyed = false;
 
-    const PAD = COVER;
+    const PAD = COVER * 2;
     const gxMin = Math.min(...grid.map(g=>g.px)) - PAD;
-    const gxMax = Math.max(...grid.map(g=>g.px)) + PAD + COVER;
+    const gxMax = Math.max(...grid.map(g=>g.px)) + PAD;
     const gyMin = Math.min(...grid.map(g=>g.py)) - PAD;
-    const gyMax = Math.max(...grid.map(g=>g.py)) + PAD + COVER;
+    const gyMax = Math.max(...grid.map(g=>g.py)) + PAD;
 
     function clampCam() {
         const s = cam.scale, w = lw(), h = lh();
-        cam.tx = Math.min(w / 2 - gxMin * s, Math.max(w / 2 - gxMax * s, cam.tx));
-        cam.ty = Math.min(h / 2 - gyMin * s, Math.max(h / 2 - gyMax * s, cam.ty));
+        cam.tx = Math.max(-gxMax * s, Math.min(w - gxMin * s, cam.tx));
+        cam.ty = Math.max(-gyMax * s, Math.min(h - gyMin * s, cam.ty));
     }
     let hoveredItem = null;
     let selectedItem = null;
