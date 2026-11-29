@@ -160,9 +160,12 @@ async function showMusicMap() {
     const empty = document.getElementById('mapEmpty');
 
     if (lastMapData) {
+        const favKeys = new Set((lastFavorites || []).map(f => f.track_key));
+        lastMapData.tracks.forEach(t => { t.is_favorite = favKeys.has(t.track_key); });
         wrap.classList.remove('hidden');
         loading.classList.add('hidden');
         empty.classList.add('hidden');
+        renderMusicMap(canvas, lastMapData.tracks);
         return;
     }
 
@@ -229,7 +232,7 @@ function renderMusicMap(canvas, tracks) {
     });
 
     const images = {};
-    const TARGET_SCALE = window.innerWidth <= 768 ? 0.65 : 0.95;
+    const TARGET_SCALE = window.innerWidth <= 768 ? 0.52 : 0.75;
     const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
     // 모든 트랙의 실제 평균 좌표를 구해 화면 중앙에 맞춤
     const avgPx = grid.reduce((s, g) => s + g.px, 0) / grid.length;
@@ -317,10 +320,7 @@ function renderMusicMap(canvas, tracks) {
     function loop() {
         if (destroyed) return;
         requestAnimationFrame(loop);
-        if (document.getElementById('mapView').classList.contains('hidden')) {
-            mapDotsBtn.style.display = 'none';
-            return;
-        }
+        if (document.getElementById('mapView').classList.contains('hidden')) return;
 
         if (!isDragging && mousePos.x >= 0) {
             const EDGE = 0.1;
