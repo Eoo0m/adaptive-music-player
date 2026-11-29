@@ -3365,6 +3365,36 @@ body > .loading-indicator {
     padding: 4px 6px 8px;
 }
 
+/* 취향지도 ... 버튼 overlay */
+.map-dots-btn {
+    position: fixed;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+    z-index: 400;
+    transform: translate(-50%, -50%);
+    backdrop-filter: blur(4px);
+    padding: 0;
+}
+.map-dots-btn span {
+    display: block;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+}
+.map-dots-btn:hover {
+    background: rgba(0, 0, 0, 0.8);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
 .map-result-item {
     display: flex;
     align-items: center;
