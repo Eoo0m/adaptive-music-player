@@ -289,7 +289,7 @@ function renderMusicMap(canvas, tracks) {
             window.removeEventListener('resize', onResize);
             onMapDestroy();
         };
-        window.mapCamTarget = { px: avgPx, py: avgPy };
+        window.mapCamTarget = { px: 0, py: 0 };
         requestAnimationFrame(loop);
     });
 
