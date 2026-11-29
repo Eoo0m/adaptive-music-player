@@ -232,7 +232,7 @@ function renderMusicMap(canvas, tracks) {
     });
 
     const images = {};
-    const TARGET_SCALE = window.innerWidth <= 768 ? 0.52 : 0.75;
+    const TARGET_SCALE = window.innerWidth <= 768 ? 0.65 : 0.95;
     const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
     // 모든 트랙의 실제 평균 좌표를 구해 화면 중앙에 맞춤
     const avgPx = grid.reduce((s, g) => s + g.px, 0) / grid.length;
