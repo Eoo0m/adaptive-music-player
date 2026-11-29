@@ -565,6 +565,7 @@ function fpbRender() {
 
     widget.innerHTML = `
         <div class="fpb-header">
+            <span class="fpb-header-title">플레이리스트에 저장</span>
             <button class="fpb-close-btn" onclick="fpbClose()">✕</button>
         </div>
         <input class="fpb-title-input" placeholder="플레이리스트 제목" value="${titleVal.replace(/"/g, '&quot;')}">
