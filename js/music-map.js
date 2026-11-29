@@ -276,25 +276,24 @@ function renderMusicMap(canvas, tracks) {
     let drawOrder = [...grid];
     let lastHoveredItem = null;
 
-    Promise.all(tracks.map(t => {
-        if (!t.cover_image_url) return Promise.resolve();
-        return new Promise(resolve => {
-            const img = new Image();
-            img.crossOrigin = 'anonymous';
-            img.onload = () => { images[t.track_key] = img; resolve(); };
-            img.onerror = () => { images[t.track_key] = null; resolve(); };
-            img.src = t.cover_image_url;
-        });
-    })).then(() => {
-        for (const item of grid) item.animT = 0;
-        _mapLoopDestroy = () => {
-            destroyed = true;
-            window.removeEventListener('mousemove', onMouseMove);
-            window.removeEventListener('resize', onResize);
-            onMapDestroy();
-        };
-        requestAnimationFrame(loop);
-    });
+    // 이미지 로드 — 완료 기다리지 않고 loop 즉시 시작, 로드되는 대로 그림
+    for (const t of tracks) {
+        if (!t.cover_image_url) continue;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { images[t.track_key] = img; };
+        img.onerror = () => { images[t.track_key] = null; };
+        img.src = t.cover_image_url;
+    }
+
+    for (const item of grid) item.animT = 0;
+    _mapLoopDestroy = () => {
+        destroyed = true;
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('resize', onResize);
+        onMapDestroy();
+    };
+    requestAnimationFrame(loop);
 
     function toScreen(px, py) {
         return { sx: px * cam.scale + cam.x, sy: py * cam.scale + cam.y };
