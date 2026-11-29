@@ -77,7 +77,46 @@ function switchTab(tab) {
         if (settingsView) {
             settingsView.classList.remove('hidden');
             _renderSettingsProfile();
+            updatePlayModeUI();
         }
+    }
+}
+
+function setPlayMode(mode) {
+    const isAppleLinked = !!(musicKitInstance && musicKitInstance.isAuthorized);
+    if (mode === 'apple' && !isAppleLinked) {
+        // Apple Music 연동 먼저
+        toggleAppleMusicLink().then(() => {
+            if (musicKitInstance && musicKitInstance.isAuthorized) {
+                localStorage.setItem('play_mode', 'apple');
+                updatePlayModeUI();
+            }
+        });
+        return;
+    }
+    localStorage.setItem('play_mode', mode);
+    updatePlayModeUI();
+}
+
+function updatePlayModeUI() {
+    const mode = getPlayMode();
+    const isAppleLinked = !!(musicKitInstance && musicKitInstance.isAuthorized);
+
+    document.querySelectorAll('.settings-play-mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+
+    const appleBtn = document.getElementById('playModeAppleBtn');
+    const hint = document.getElementById('playModeAppleHint');
+    if (appleBtn) appleBtn.classList.toggle('disabled', !isAppleLinked);
+    if (hint) hint.textContent = isAppleLinked ? '' : '(연동 필요)';
+
+    // Apple 연동 해제됐는데 모드가 apple이면 youtube로 fallback
+    if (mode === 'apple' && !isAppleLinked) {
+        localStorage.setItem('play_mode', 'youtube');
+        document.querySelectorAll('.settings-play-mode-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.mode === 'youtube');
+        });
     }
 }
 
@@ -115,6 +154,10 @@ function isVisible(id) {
     return element && !element.classList.contains('hidden');
 }
 
+function getPlayMode() {
+    return localStorage.getItem('play_mode') || 'youtube';
+}
+
 function openTrackOnYouTube(track, candidateKeys = currentCandidateKeys, keepQueue = false) {
     if (!keepQueue) {
         currentPlaylistQueue = null;
@@ -124,11 +167,16 @@ function openTrackOnYouTube(track, candidateKeys = currentCandidateKeys, keepQue
     if (currentTab === 'map') playerMoveCamToTrack(track.track_key);
     updatePlayerWidget(track, false);
     document.getElementById('playerNextLoading')?.classList.remove('hidden');
-    const isMobile = window.innerWidth <= 768;
-    if (isMobile) {
-        window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(getTrackTitle(track) + ' ' + getTrackArtist(track))}`, '_blank');
-    } else {
+
+    const mode = getPlayMode();
+    if (mode === 'apple' && musicKitInstance && musicKitInstance.isAuthorized) {
         playWithAppleMusic(track);
+    } else if (mode === 'spotify') {
+        const q = encodeURIComponent(getTrackTitle(track) + ' ' + getTrackArtist(track));
+        window.open(`https://open.spotify.com/search/${q}`, '_blank');
+    } else {
+        // youtube (default)
+        window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(getTrackTitle(track) + ' ' + getTrackArtist(track))}`, '_blank');
     }
 }
 
