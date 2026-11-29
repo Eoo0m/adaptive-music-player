@@ -165,7 +165,12 @@ async function showMusicMap() {
         wrap.classList.remove('hidden');
         loading.classList.add('hidden');
         empty.classList.add('hidden');
-        renderMusicMap(canvas, lastMapData.tracks);
+        // loop가 살아있으면 카메라만 중앙으로, 없으면 새로 렌더링
+        if (_mapLoopDestroy && window._mapCenterCam) {
+            window._mapCenterCam();
+        } else {
+            renderMusicMap(canvas, lastMapData.tracks);
+        }
         return;
     }
 
@@ -234,7 +239,6 @@ function renderMusicMap(canvas, tracks) {
     const images = {};
     const TARGET_SCALE = window.innerWidth <= 768 ? 0.65 : 0.95;
     const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
-    // 격자 bounding box 중앙을 화면 중앙에 맞춤 (커버 크기 절반 보정 포함)
     const minPx = Math.min(...grid.map(g => g.px));
     const maxPx = Math.max(...grid.map(g => g.px));
     const minPy = Math.min(...grid.map(g => g.py));
@@ -244,6 +248,11 @@ function renderMusicMap(canvas, tracks) {
     const initX = lw() / 2 - centerPx * TARGET_SCALE;
     const initY = lh() / 2 - centerPy * TARGET_SCALE;
     let cam = { x: initX, y: initY, scale: TARGET_SCALE, tx: initX, ty: initY };
+    window._mapCenterCam = () => {
+        cam.tx = lw() / 2 - centerPx * TARGET_SCALE;
+        cam.ty = lh() / 2 - centerPy * TARGET_SCALE;
+        cam.x = cam.tx; cam.y = cam.ty;
+    };
     let destroyed = false;
 
     const PAD = COVER * 2;
@@ -276,24 +285,25 @@ function renderMusicMap(canvas, tracks) {
     let drawOrder = [...grid];
     let lastHoveredItem = null;
 
-    // 이미지 로드 — 완료 기다리지 않고 loop 즉시 시작, 로드되는 대로 그림
-    for (const t of tracks) {
-        if (!t.cover_image_url) continue;
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => { images[t.track_key] = img; };
-        img.onerror = () => { images[t.track_key] = null; };
-        img.src = t.cover_image_url;
-    }
-
-    for (const item of grid) item.animT = 0;
-    _mapLoopDestroy = () => {
-        destroyed = true;
-        window.removeEventListener('mousemove', onMouseMove);
-        window.removeEventListener('resize', onResize);
-        onMapDestroy();
-    };
-    requestAnimationFrame(loop);
+    Promise.all(tracks.map(t => {
+        if (!t.cover_image_url) return Promise.resolve();
+        return new Promise(resolve => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => { images[t.track_key] = img; resolve(); };
+            img.onerror = () => { images[t.track_key] = null; resolve(); };
+            img.src = t.cover_image_url;
+        });
+    })).then(() => {
+        for (const item of grid) item.animT = 0;
+        _mapLoopDestroy = () => {
+            destroyed = true;
+            window.removeEventListener('mousemove', onMouseMove);
+            window.removeEventListener('resize', onResize);
+            onMapDestroy();
+        };
+        requestAnimationFrame(loop);
+    });
 
     function toScreen(px, py) {
         return { sx: px * cam.scale + cam.x, sy: py * cam.scale + cam.y };
@@ -320,25 +330,12 @@ function renderMusicMap(canvas, tracks) {
     let velocity = { x: 0, y: 0 };
     let lastDragPos = { x: 0, y: 0 };
 
-    let _camInitialized = false;
-
     function loop() {
         if (destroyed) return;
         requestAnimationFrame(loop);
         if (document.getElementById('mapView').classList.contains('hidden')) {
             mapDotsBtn.style.display = 'none';
-            _camInitialized = false;
             return;
-        }
-
-        // 뮤직맵 탭이 처음 표시될 때 카메라 중앙 초기화
-        if (!_camInitialized) {
-            _camInitialized = true;
-            const cx = lw() / 2 - centerPx * TARGET_SCALE;
-            const cy = lh() / 2 - centerPy * TARGET_SCALE;
-            cam.tx = cx; cam.ty = cy;
-            cam.x = cx; cam.y = cy;
-            clampCam();
         }
 
         if (!isDragging && mousePos.x >= 0) {
