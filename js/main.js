@@ -176,8 +176,7 @@ function openTrackOnYouTube(track, candidateKeys = currentCandidateKeys, keepQue
         const widget = document.getElementById('playerWidget');
         if (widget) widget.classList.add('hidden');
         if (mode === 'spotify') {
-            const q = encodeURIComponent(getTrackTitle(track) + ' ' + getTrackArtist(track));
-            window.open(`https://open.spotify.com/search/${q}`, '_blank');
+            window.open(`https://open.spotify.com/track/${track.track_key}`, '_blank');
         } else {
             window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(getTrackTitle(track) + ' ' + getTrackArtist(track))}`, '_blank');
         }
