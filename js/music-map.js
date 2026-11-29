@@ -160,12 +160,9 @@ async function showMusicMap() {
     const empty = document.getElementById('mapEmpty');
 
     if (lastMapData) {
-        const favKeys = new Set((lastFavorites || []).map(f => f.track_key));
-        lastMapData.tracks.forEach(t => { t.is_favorite = favKeys.has(t.track_key); });
         wrap.classList.remove('hidden');
         loading.classList.add('hidden');
         empty.classList.add('hidden');
-        renderMusicMap(canvas, lastMapData.tracks);
         return;
     }
 
@@ -289,7 +286,6 @@ function renderMusicMap(canvas, tracks) {
             window.removeEventListener('resize', onResize);
             onMapDestroy();
         };
-        window.mapCamTarget = { px: 0, py: 0 };
         requestAnimationFrame(loop);
     });
 
