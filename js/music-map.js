@@ -219,28 +219,26 @@ function renderMusicMap(canvas, tracks) {
     const lw = () => window.innerWidth;
     const lh = () => window.innerHeight;
 
-    const minCol = Math.min(...tracks.map(t => t.grid_col ?? t.x ?? 0));
     const maxCol = Math.max(...tracks.map(t => t.grid_col ?? t.x ?? 0));
-    const minRow = Math.min(...tracks.map(t => t.grid_row ?? t.y ?? 0));
     const maxRow = Math.max(...tracks.map(t => t.grid_row ?? t.y ?? 0));
-    const midCol = (minCol + maxCol) / 2;
-    const midRow = (minRow + maxRow) / 2;
 
     const grid = tracks.map(track => {
         const col = track.grid_col ?? track.x ?? 0;
         const row = track.grid_row ?? track.y ?? 0;
-        const px = (col - midCol) * STEP;
-        const py = (row - midRow) * VSTEP;
+        const px = col * STEP - maxCol * STEP / 2;
+        const py = row * VSTEP - maxRow * VSTEP / 2;
         const spread = 2.5;
         return { track, px, py, apx: px * spread, apy: py * spread, animT: 0 };
     });
 
     const images = {};
-    const TARGET_SCALE = window.innerWidth <= 768 ? 0.65 : 0.95;
+    const TARGET_SCALE = window.innerWidth <= 768 ? 0.42 : 0.6;
     const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
-    // px=0, py=0이 격자 중심 → 화면 중앙
-    const initX = lw() / 2;
-    const initY = lh() / 2;
+    // 모든 트랙의 실제 평균 좌표를 구해 화면 중앙에 맞춤
+    const avgPx = grid.reduce((s, g) => s + g.px, 0) / grid.length;
+    const avgPy = grid.reduce((s, g) => s + g.py, 0) / grid.length;
+    const initX = lw() / 2 - avgPx * TARGET_SCALE;
+    const initY = lh() / 2 - avgPy * TARGET_SCALE;
     let cam = { x: initX, y: initY, scale: TARGET_SCALE, tx: initX, ty: initY };
     let destroyed = false;
 
@@ -563,8 +561,13 @@ function renderMusicMap(canvas, tracks) {
     });
     newWrap.addEventListener('wheel', e => {
         e.preventDefault();
-        cam.tx -= e.deltaX * 1.2;
-        cam.ty -= e.deltaY * 1.2;
+        const delta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 100);
+        const f = 1 - delta * 0.0008;
+        const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, cam.scale * f));
+        const sf = newScale / cam.scale;
+        cam.tx=e.clientX-(e.clientX-cam.tx)*sf; cam.ty=e.clientY-(e.clientY-cam.ty)*sf;
+        cam.x=e.clientX-(e.clientX-cam.x)*sf; cam.y=e.clientY-(e.clientY-cam.y)*sf;
+        cam.scale=newScale;
         clampCam();
     },{passive:false});
     newWrap.addEventListener('dblclick', e => {
