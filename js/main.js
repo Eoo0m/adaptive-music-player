@@ -241,8 +241,23 @@ function createTrackCard(track, isCurrent, singleAction, options = {}) {
         _openTrackMenu(e, track, dotsBtn, options);
     };
 
+    const svgFilled = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+    const svgEmpty  = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+
+    const heartBtn = document.createElement('button');
+    heartBtn.className = 'heart-btn';
+    const isFavNow = !!(lastFavorites || []).find(f => f.track_key === track.track_key);
+    if (isFavNow) { heartBtn.classList.add('favorited'); heartBtn.innerHTML = svgFilled; }
+    else { heartBtn.innerHTML = svgEmpty; }
+    heartBtn.onclick = async (e) => {
+        e.stopPropagation();
+        await toggleFavorite(track, heartBtn);
+        if (options.onFavoriteChange) options.onFavoriteChange(null, track);
+    };
+
     imgWrapper.appendChild(img);
     imgWrapper.appendChild(dotsBtn);
+    imgWrapper.appendChild(heartBtn);
     trackDiv.appendChild(imgWrapper);
     trackDiv.appendChild(infoDiv);
 
@@ -291,8 +306,6 @@ let _trackMenuEl = null;
 function _openTrackMenu(_e, track, anchorEl, options = {}) {
     _closeTrackMenu();
 
-    const isFav = !!(lastFavorites || []).find(f => f.track_key === track.track_key);
-
     const menu = document.createElement('div');
     menu.className = 'track-dots-menu';
 
@@ -303,11 +316,6 @@ function _openTrackMenu(_e, track, anchorEl, options = {}) {
         btn.onclick = async (ev) => { ev.stopPropagation(); _closeTrackMenu(); await fn(); };
         menu.appendChild(btn);
     }
-
-    addItem(isFav ? '저장 취소' : '저장하기', async () => {
-        await toggleFavorite(track, null);
-        if (options.onFavoriteChange) options.onFavoriteChange(null, track);
-    });
 
     addItem('추천 보기', () => {
         switchTab('search');
