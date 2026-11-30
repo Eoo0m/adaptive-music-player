@@ -201,7 +201,6 @@ async function showMusicMap() {
 }
 
 function renderMusicMap(canvas, tracks) {
-    console.log('[map] renderMusicMap called, canvas=', canvas?.id, 'tracks=', tracks?.length);
     if (_mapLoopDestroy) { _mapLoopDestroy(); _mapLoopDestroy = null; }
 
     const COVER = 140, GAP = 50, LABEL_H = 42, STEP = COVER + GAP;
@@ -317,13 +316,11 @@ function renderMusicMap(canvas, tracks) {
 
     async function _expandWithRecommend(item) {
         const track = item.track;
-        console.log('[expand] start', track.track_key, 'col='+item.col, 'row='+item.row, 'alreadyLoading='+loadingSeeds.has(track.track_key));
         if (loadingSeeds.has(track.track_key)) return;
         loadingSeeds.add(track.track_key);
 
         const EXPAND = 20;
         const emptyCells = _spiralCells(item.col, item.row, EXPAND);
-        console.log('[expand] emptyCells='+emptyCells.length, 'occupiedCells='+occupiedCells.size);
         if (emptyCells.length === 0) { loadingSeeds.delete(track.track_key); return; }
 
         // 1. ghost 로딩 아이템 추가
@@ -331,7 +328,7 @@ function renderMusicMap(canvas, tracks) {
             const { px, py } = _colRowToPx(col, row);
             const ghost = {
                 track: { track_key: `__ghost_${col}_${row}`, isLoading: true, loadingPhase: Math.random() },
-                col, row, px, py, apx: px, apy: py, animT: 0,
+                col, row, px, py, apx: item.px, apy: item.py, animT: 0,  // 클릭 커버에서 퍼져나옴
                 isGhost: true,
                 seedKey: track.track_key,
             };
@@ -350,12 +347,10 @@ function renderMusicMap(canvas, tracks) {
                 headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                 body: JSON.stringify({ track_key: track.track_key, num_recommendations: EXPAND }),
             });
-            console.log('[expand] API status='+res.status);
             if (res.ok) {
                 const data = await res.json();
                 recTracks = (data.recommendations || []).slice(0, EXPAND);
-                console.log('[expand] got recs='+recTracks.length);
-            } else { console.warn('[expand] API error', await res.text()); }
+            }
         } catch(e) { console.warn('[expand] fetch failed:', e); }
 
         if (destroyed) return;
@@ -755,14 +750,12 @@ function renderMusicMap(canvas, tracks) {
         canvas.style.cursor='grabbing';
         selectedItem=null;
         clickDownItem = hitTest(e.clientX, e.clientY);
-        console.log('[map] mousedown', e.clientX, e.clientY, clickDownItem?.track?.title);
     };
     window.addEventListener('mouseup', e => {
         if (!isDragging) return;
         const dx=Math.abs(e.clientX-dragStart.x), dy=Math.abs(e.clientY-dragStart.y);
         const moved=dx>8||dy>8;
         isDragging=false; canvas.style.cursor='grab';
-        console.log('[map] mouseup dx='+dx.toFixed(1)+' dy='+dy.toFixed(1)+' moved='+moved+' item='+clickDownItem?.track?.title);
         if (!moved) {
             velocity={x:0,y:0};
             const item = clickDownItem;
@@ -781,8 +774,11 @@ function renderMusicMap(canvas, tracks) {
                 } else if (playerCurrentTrack && playerCurrentTrack.track_key === item.track.track_key) {
                     playerTogglePlayPause();
                 } else {
+                    // 카메라 즉시 이동 (lerp 기다리지 않음)
                     cam.tx = lw()/2 - item.px*cam.scale;
                     cam.ty = lh()/2 - item.py*cam.scale;
+                    cam.x = cam.tx;
+                    cam.y = cam.ty;
                     _expandWithRecommend(item);
                 }
             }
