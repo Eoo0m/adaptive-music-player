@@ -232,7 +232,7 @@ function renderMusicMap(canvas, tracks) {
     });
 
     const images = {};
-    const TARGET_SCALE = window.innerWidth <= 768 ? 0.42 : 0.6;
+    const TARGET_SCALE = window.innerWidth <= 768 ? 0.65 : 0.95;
     const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
     // 모든 트랙의 실제 평균 좌표를 구해 화면 중앙에 맞춤
     const avgPx = grid.reduce((s, g) => s + g.px, 0) / grid.length;
@@ -561,13 +561,8 @@ function renderMusicMap(canvas, tracks) {
     });
     newWrap.addEventListener('wheel', e => {
         e.preventDefault();
-        const delta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 100);
-        const f = 1 - delta * 0.0008;
-        const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, cam.scale * f));
-        const sf = newScale / cam.scale;
-        cam.tx=e.clientX-(e.clientX-cam.tx)*sf; cam.ty=e.clientY-(e.clientY-cam.ty)*sf;
-        cam.x=e.clientX-(e.clientX-cam.x)*sf; cam.y=e.clientY-(e.clientY-cam.y)*sf;
-        cam.scale=newScale;
+        cam.tx -= e.deltaX * 1.2;
+        cam.ty -= e.deltaY * 1.2;
         clampCam();
     },{passive:false});
     newWrap.addEventListener('dblclick', e => {
