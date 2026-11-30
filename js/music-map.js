@@ -332,7 +332,7 @@ function renderMusicMap(canvas, tracks) {
             if (existIdx !== -1) grid.splice(existIdx, 1);
             const ghost = {
                 track: { track_key: `__ghost_${col}_${row}`, isLoading: true, loadingPhase: Math.random() },
-                col, row, px, py, apx: item.px, apy: item.py, animT: 0,  // 클릭 커버에서 퍼져나옴
+                col, row, px, py, apx: px, apy: py, animT: 1,
                 isGhost: true,
                 seedKey: track.track_key,
             };
