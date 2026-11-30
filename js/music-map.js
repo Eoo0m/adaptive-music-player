@@ -612,58 +612,81 @@ function renderMusicMap(canvas, tracks) {
         const { screenX: sx, screenY: sy, screenHalf: half } = item;
         if (!sx) return;
         const size = half * 2;
-        const btnH = size * 0.28;
+        const r = size * 0.12;
+
+        // ── 하단 버튼 바 (dots 왼쪽 / 하트 오른쪽) ──
+        const btnH = Math.max(22, size * 0.26);
         const btnW = size * 0.44;
         const by = sy + half - btnH;
 
-        // 배경
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,0.55)';
-        // dots 배경 (왼쪽)
-        ctx.beginPath();
-        roundRect(ctx, sx - half, by, btnW, btnH, { tl:0, tr:size*0.07, bl:0, br:0 });
-        ctx.fill();
-        // 하트 배경 (오른쪽)
-        ctx.beginPath();
-        roundRect(ctx, sx + half - btnW, by, btnW, btnH, { tl:size*0.07, tr:0, bl:0, br:0 });
-        ctx.fill();
+        ctx.beginPath(); roundRect(ctx, sx - half, by, btnW, btnH, { tl:0, tr:r*0.6, bl:r, br:0 }); ctx.fill();
+        ctx.beginPath(); roundRect(ctx, sx + half - btnW, by, btnW, btnH, { tl:r*0.6, tr:0, bl:0, br:r }); ctx.fill();
         ctx.restore();
 
-        // dots 아이콘 (가로 3개)
+        // dots (가로 3개 원)
         const dotR = Math.max(1.5, size * 0.025);
         const dotCy = by + btnH / 2;
         const dotCx = sx - half + btnW / 2;
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
         [-1, 0, 1].forEach(i => {
             ctx.beginPath();
             ctx.arc(dotCx + i * dotR * 2.8, dotCy, dotR, 0, Math.PI * 2);
             ctx.fill();
         });
 
-        // 하트 아이콘 (SVG path: viewBox 0 0 24 24, 중심 12,12)
+        // 하트
         const isFav = !!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key);
         const hcx = sx + half - btnW / 2;
         const hcy = by + btnH / 2;
-        const hs = Math.max(5, size * 0.1) / 12; // 24px viewBox → scale factor
+        const hs = Math.max(5, size * 0.095) / 12;
         ctx.save();
         ctx.translate(hcx - 12 * hs, hcy - 12 * hs);
         ctx.scale(hs, hs);
         const heartPath = new Path2D('M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z');
         if (isFav) {
-            ctx.fillStyle = '#fff';
+            ctx.fillStyle = '#ff4b6e';
             ctx.fill(heartPath);
         } else {
-            ctx.strokeStyle = '#fff';
+            ctx.strokeStyle = 'rgba(255,255,255,0.9)';
             ctx.lineWidth = 2 / hs;
-            ctx.lineJoin = 'round';
-            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round'; ctx.lineCap = 'round';
             ctx.stroke(heartPath);
+        }
+        ctx.restore();
+
+        // ── 오른쪽 위 재생 버튼 ──
+        const playSize = Math.max(20, size * 0.28);
+        const playCx = sx + half - playSize * 0.6;
+        const playCy = sy - half + playSize * 0.6;
+        const isCurrentlyPlaying = playerIsPlaying && playerCurrentTrack && playerCurrentTrack.track_key === item.track.track_key;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.beginPath(); ctx.arc(playCx, playCy, playSize * 0.5, 0, Math.PI * 2); ctx.fill();
+        // play/pause 아이콘
+        ctx.fillStyle = '#32d66b';
+        if (isCurrentlyPlaying) {
+            // pause: 두 직사각형
+            const bw = playSize * 0.1, bh = playSize * 0.32;
+            ctx.fillRect(playCx - bw * 1.5, playCy - bh / 2, bw, bh);
+            ctx.fillRect(playCx + bw * 0.5, playCy - bh / 2, bw, bh);
+        } else {
+            // play: 삼각형
+            const ts = playSize * 0.22;
+            ctx.beginPath();
+            ctx.moveTo(playCx - ts * 0.5, playCy - ts);
+            ctx.lineTo(playCx + ts, playCy);
+            ctx.lineTo(playCx - ts * 0.5, playCy + ts);
+            ctx.closePath(); ctx.fill();
         }
         ctx.restore();
 
         // 클릭 판정용 영역
         item._btnDotsRect  = { x: sx - half,        y: by, w: btnW, h: btnH };
         item._btnHeartRect = { x: sx + half - btnW, y: by, w: btnW, h: btnH };
+        item._btnPlayRect  = { x: playCx - playSize*0.5, y: playCy - playSize*0.5, w: playSize, h: playSize };
     }
 
     function _rectHit(rect, cx, cy) {
@@ -749,15 +772,19 @@ function renderMusicMap(canvas, tracks) {
                 const rect = canvas.getBoundingClientRect();
                 const cx = e.clientX - rect.left;
                 const cy = e.clientY - rect.top;
-                if (item._btnHeartRect && _rectHit(item._btnHeartRect, cx, cy)) {
+                if (item._btnPlayRect && _rectHit(item._btnPlayRect, cx, cy)) {
+                    if (playerCurrentTrack && playerCurrentTrack.track_key === item.track.track_key) {
+                        playerTogglePlayPause();
+                    } else {
+                        playWithAppleMusic(item.track);
+                    }
+                } else if (item._btnHeartRect && _rectHit(item._btnHeartRect, cx, cy)) {
                     toggleFavorite(item.track, null).then(() => {
                         item.track.is_favorite = !!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key);
                     });
                 } else if (item._btnDotsRect && _rectHit(item._btnDotsRect, cx, cy)) {
                     const fakeEl = { getBoundingClientRect: () => ({ left: e.clientX, top: e.clientY, right: e.clientX, bottom: e.clientY, width: 0, height: 0 }) };
                     _openTrackMenu(e, item.track, fakeEl, {});
-                } else if (playerCurrentTrack && playerCurrentTrack.track_key === item.track.track_key) {
-                    playerTogglePlayPause();
                 } else {
                     // 카메라 즉시 이동 (lerp 기다리지 않음)
                     cam.tx = lw()/2 - item.px*cam.scale;
