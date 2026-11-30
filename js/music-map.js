@@ -719,15 +719,16 @@ function renderMusicMap(canvas, tracks) {
         }
     }).observe(document.getElementById('mapView'), { childList: true, subtree: true });
 
-    newWrap.addEventListener('mousemove', e => {
+    // 모든 이벤트를 canvas에 직접 등록 (newWrap이 클릭을 못 받는 문제 우회)
+    canvas.addEventListener('mousemove', e => {
         mousePos = { x: e.clientX, y: e.clientY };
-        if (isDragging) { hoveredItem=null; newWrap.style.cursor='grabbing'; if (mapTooltip) mapTooltip.style.display='none'; _updateHoverOverlay(null); return; }
+        if (isDragging) { hoveredItem=null; canvas.style.cursor='grabbing'; if (mapTooltip) mapTooltip.style.display='none'; _updateHoverOverlay(null); return; }
         const item=hitTest(e.clientX,e.clientY);
         hoveredItem=item;
         _updateHoverOverlay(item && !item.isGhost ? item : null);
-        newWrap.style.cursor=item?'pointer':'grab';
+        canvas.style.cursor=item?'pointer':'grab';
         if (mapTooltip) {
-            if (item && !item.track.is_seed) {
+            if (item && !item.isGhost && !item.track.is_seed) {
                 const t = item.track;
                 let html = '';
                 if (t.is_bridge && t.bridge_seed_a && t.bridge_seed_b) {
@@ -741,21 +742,19 @@ function renderMusicMap(canvas, tracks) {
             } else mapTooltip.style.display='none';
         }
     });
-    newWrap.addEventListener('mouseleave', () => { mousePos={x:-1,y:-1}; if (mapTooltip) mapTooltip.style.display='none'; _updateHoverOverlay(null); });
+    canvas.addEventListener('mouseleave', () => { mousePos={x:-1,y:-1}; hoveredItem=null; if (mapTooltip) mapTooltip.style.display='none'; _updateHoverOverlay(null); });
     let clickDownItem = null;
-    newWrap.addEventListener('mousedown', e => {
+    canvas.addEventListener('mousedown', e => {
         isDragging=true; dragStart={x:e.clientX,y:e.clientY}; camStart={x:cam.tx,y:cam.ty};
         lastDragPos={x:e.clientX,y:e.clientY}; velocity={x:0,y:0};
-        newWrap.style.cursor='grabbing';
+        canvas.style.cursor='grabbing';
         selectedItem=null;
         clickDownItem = hitTest(e.clientX, e.clientY);
-        console.log('[map] mousedown hit:', clickDownItem?.track?.title, 'at', e.clientX, e.clientY, 'canvas rect:', canvas.getBoundingClientRect().left.toFixed(0), canvas.getBoundingClientRect().top.toFixed(0));
     });
     window.addEventListener('mouseup', e => {
         if (!isDragging) return;
         const moved=Math.abs(e.clientX-dragStart.x)>4||Math.abs(e.clientY-dragStart.y)>4;
-        isDragging=false; newWrap.style.cursor='grab';
-        console.log('[map] mouseup moved:', moved, 'item:', clickDownItem?.track?.title);
+        isDragging=false; canvas.style.cursor='grab';
         if (!moved) {
             velocity={x:0,y:0};
             const item = clickDownItem;
@@ -764,7 +763,6 @@ function renderMusicMap(canvas, tracks) {
                 const rect = canvas.getBoundingClientRect();
                 const cx = e.clientX - rect.left;
                 const cy = e.clientY - rect.top;
-
                 if (item._btnHeartRect && _rectHit(item._btnHeartRect, cx, cy)) {
                     toggleFavorite(item.track, null).then(() => {
                         item.track.is_favorite = !!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key);
@@ -786,13 +784,13 @@ function renderMusicMap(canvas, tracks) {
             clickDownItem = null;
         }
     });
-    newWrap.addEventListener('wheel', e => {
+    canvas.addEventListener('wheel', e => {
         e.preventDefault();
         cam.tx -= e.deltaX * 1.2;
         cam.ty -= e.deltaY * 1.2;
         clampCam();
     },{passive:false});
-    newWrap.addEventListener('dblclick', e => {
+    canvas.addEventListener('dblclick', e => {
         const item=hitTest(e.clientX,e.clientY);
         if (!item) return;
         const flash = document.createElement('div');
@@ -816,7 +814,7 @@ function renderMusicMap(canvas, tracks) {
     let lastTouchDist = 0, pinching = false;
     let touchMoved = false;
 
-    newWrap.addEventListener('touchstart', e => {
+    canvas.addEventListener('touchstart', e => {
         if (e.touches.length === 1) {
             touchStartX = e.touches[0].clientX;
             touchStartY = e.touches[0].clientY;
@@ -832,7 +830,7 @@ function renderMusicMap(canvas, tracks) {
         }
     }, { passive: true });
 
-    newWrap.addEventListener('touchmove', e => {
+    canvas.addEventListener('touchmove', e => {
         e.preventDefault();
         if (e.touches.length === 1 && !pinching) {
             const dx = e.touches[0].clientX - touchStartX;
@@ -861,7 +859,7 @@ function renderMusicMap(canvas, tracks) {
         }
     }, { passive: false });
 
-    newWrap.addEventListener('touchend', e => {
+    canvas.addEventListener('touchend', e => {
         if (!touchMoved && !pinching && e.changedTouches.length === 1) {
             velocity = { x: 0, y: 0 };
             const item = hitTest(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
