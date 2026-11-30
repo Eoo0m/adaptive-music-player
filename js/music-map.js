@@ -752,6 +752,7 @@ function renderMusicMap(canvas, tracks) {
     });
     canvas.addEventListener('mouseleave', () => { mousePos={x:-1,y:-1}; hoveredItem=null; if (mapTooltip) mapTooltip.style.display='none'; _updateHoverOverlay(null); });
     let clickDownItem = null;
+    let _singleClickTimer = null;
     canvas.onmousedown = e => {
         isDragging=true; dragStart={x:e.clientX,y:e.clientY}; camStart={x:cam.tx,y:cam.ty};
         lastDragPos={x:e.clientX,y:e.clientY}; velocity={x:0,y:0};
@@ -786,12 +787,16 @@ function renderMusicMap(canvas, tracks) {
                     const fakeEl = { getBoundingClientRect: () => ({ left: e.clientX, top: e.clientY, right: e.clientX, bottom: e.clientY, width: 0, height: 0 }) };
                     _openTrackMenu(e, item.track, fakeEl, {});
                 } else {
-                    // 카메라 즉시 이동 (lerp 기다리지 않음)
-                    cam.tx = lw()/2 - item.px*cam.scale;
-                    cam.ty = lh()/2 - item.py*cam.scale;
-                    cam.x = cam.tx;
-                    cam.y = cam.ty;
-                    _expandWithRecommend(item);
+                    // 더블클릭이 올 수 있으므로 짧게 대기 후 추천 확장
+                    clearTimeout(_singleClickTimer);
+                    const _item = item;
+                    _singleClickTimer = setTimeout(() => {
+                        cam.tx = lw()/2 - _item.px*cam.scale;
+                        cam.ty = lh()/2 - _item.py*cam.scale;
+                        cam.x = cam.tx;
+                        cam.y = cam.ty;
+                        _expandWithRecommend(_item);
+                    }, 230);
                 }
             }
             selectedItem = null;
@@ -807,6 +812,7 @@ function renderMusicMap(canvas, tracks) {
         clampCam();
     },{passive:false});
     canvas.addEventListener('dblclick', e => {
+        clearTimeout(_singleClickTimer);
         const item=hitTest(e.clientX,e.clientY);
         if (!item) return;
         const flash = document.createElement('div');
