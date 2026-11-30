@@ -463,7 +463,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     input.addEventListener('focus', () => {
-        document.getElementById('searchCancelBtn').classList.remove('hidden');
+        document.getElementById('searchCancelBtn')?.classList.remove('hidden');
         if (_currentSearchQuery) return; // 검색 결과 보는 중엔 드롭다운 안 띄움
         const val = input.value.trim();
         if (val) {
