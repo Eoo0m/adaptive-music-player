@@ -1972,7 +1972,6 @@ body {
 
 .heart-btn.favorited {
     color: #fff;
-    opacity: 1
 }
 
 .album-cover-wrapper:hover .heart-btn.favorited {
@@ -3750,7 +3749,7 @@ body > .loading-indicator {
 }
 .search-grid-cover:hover .search-grid-heart { opacity: 1; }
 .search-grid-heart:hover { color: #fff; background: rgba(0,0,0,.65); opacity: 1; }
-.search-grid-heart.favorited { color: #fff; opacity: 1; }
+.search-grid-heart.favorited { color: #fff; }
 .search-grid-heart.favorited:hover { color: #fff; }
 
 /* search-grid dots */
