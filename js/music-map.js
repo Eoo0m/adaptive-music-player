@@ -482,7 +482,64 @@ function renderMusicMap(canvas, tracks) {
 
     const mapTooltip = document.getElementById('mapTooltip');
 
-    const onMapDestroy = () => {};
+    // ── hover overlay 버튼 (하트 + ...) ──────────────────────────────────────
+    const hoverOverlay = document.createElement('div');
+    hoverOverlay.style.cssText = 'position:fixed;pointer-events:none;z-index:150;display:none;';
+
+    const svgHeartFilled = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+    const svgHeartEmpty = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+
+    const mapHoverHeart = document.createElement('button');
+    mapHoverHeart.style.cssText = 'position:absolute;bottom:5px;right:5px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.45);border:none;color:rgba(255,255,255,.85);cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);pointer-events:auto;';
+    mapHoverHeart.onclick = e => {
+        e.stopPropagation();
+        if (!_mapHoverTrack) return;
+        const track = _mapHoverTrack;
+        const isFav = !!(lastFavorites||[]).find(f=>f.track_key===track.track_key);
+        toggleFavorite(track, null).then(() => {
+            const nowFav = !!(lastFavorites||[]).find(f=>f.track_key===track.track_key);
+            mapHoverHeart.innerHTML = nowFav ? svgHeartFilled : svgHeartEmpty;
+            mapHoverHeart.style.color = '#fff';
+            track.is_favorite = nowFav;
+        });
+    };
+
+    const mapHoverDots = document.createElement('button');
+    mapHoverDots.style.cssText = 'position:absolute;bottom:5px;left:5px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.45);border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;backdrop-filter:blur(4px);pointer-events:auto;';
+    mapHoverDots.innerHTML = '<span style="display:block;width:3px;height:3px;background:rgba(255,255,255,.85);border-radius:50%;"></span>'.repeat(3);
+    mapHoverDots.onclick = e => {
+        e.stopPropagation();
+        if (!_mapHoverTrack) return;
+        _openTrackMenu(e, _mapHoverTrack, mapHoverDots, {});
+    };
+
+    hoverOverlay.appendChild(mapHoverDots);
+    hoverOverlay.appendChild(mapHoverHeart);
+    document.body.appendChild(hoverOverlay);
+
+    let _mapHoverTrack = null;
+
+    function _updateHoverOverlay(item) {
+        if (!item || isDragging) {
+            hoverOverlay.style.display = 'none';
+            _mapHoverTrack = null;
+            return;
+        }
+        const { screenX: sx, screenY: sy, screenHalf: half } = item;
+        if (!sx) return;
+        const size = half * 2;
+        hoverOverlay.style.display = 'block';
+        hoverOverlay.style.left = (sx - half) + 'px';
+        hoverOverlay.style.top  = (sy - half) + 'px';
+        hoverOverlay.style.width  = size + 'px';
+        hoverOverlay.style.height = size + 'px';
+        _mapHoverTrack = item.track;
+        const isFav = !!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key);
+        mapHoverHeart.innerHTML = isFav ? svgHeartFilled : svgHeartEmpty;
+        mapHoverHeart.style.color = '#fff';
+    }
+
+    const onMapDestroy = () => { hoverOverlay.remove(); };
 
     const onMouseMove = e => {
         if (!isDragging) return;
@@ -514,9 +571,10 @@ function renderMusicMap(canvas, tracks) {
 
     newWrap.addEventListener('mousemove', e => {
         mousePos = { x: e.clientX, y: e.clientY };
-        if (isDragging) { hoveredItem=null; newWrap.style.cursor='grabbing'; if (mapTooltip) mapTooltip.style.display='none'; return; }
+        if (isDragging) { hoveredItem=null; newWrap.style.cursor='grabbing'; if (mapTooltip) mapTooltip.style.display='none'; _updateHoverOverlay(null); return; }
         const item=hitTest(e.clientX,e.clientY);
         hoveredItem=item;
+        _updateHoverOverlay(item);
         newWrap.style.cursor=item?'pointer':'grab';
         if (mapTooltip) {
             if (item && !item.track.is_seed) {
@@ -533,12 +591,13 @@ function renderMusicMap(canvas, tracks) {
             } else mapTooltip.style.display='none';
         }
     });
-    newWrap.addEventListener('mouseleave', () => { mousePos={x:-1,y:-1}; if (mapTooltip) mapTooltip.style.display='none'; });
+    newWrap.addEventListener('mouseleave', () => { mousePos={x:-1,y:-1}; if (mapTooltip) mapTooltip.style.display='none'; _updateHoverOverlay(null); });
     newWrap.addEventListener('mousedown', e => {
         isDragging=true; dragStart={x:e.clientX,y:e.clientY}; camStart={x:cam.tx,y:cam.ty};
         lastDragPos={x:e.clientX,y:e.clientY}; velocity={x:0,y:0};
         newWrap.style.cursor='grabbing';
         selectedItem=null;
+        _updateHoverOverlay(null);
     });
     window.addEventListener('mouseup', e => {
         if (!isDragging) return;
