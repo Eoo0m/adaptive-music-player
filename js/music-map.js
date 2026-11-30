@@ -287,18 +287,22 @@ function renderMusicMap(canvas, tracks) {
 
     // ── 추천 확장: 클릭 트랙 주변 셀에 추천곡 채우기 ─────────────────────────
     function _spiralCells(centerCol, centerRow, count) {
-        // 나선형으로 주변 빈 셀 탐색
+        // BFS로 가까운 순서대로 빈 셀 탐색
         const cells = [];
-        let d = 1;
-        let col = centerCol, row = centerRow;
-        while (cells.length < count) {
-            for (let i = 0; i < d && cells.length < count; i++) { col++; if (!occupiedCells.has(`${col},${row}`)) cells.push([col, row]); }
-            for (let i = 0; i < d && cells.length < count; i++) { row++; if (!occupiedCells.has(`${col},${row}`)) cells.push([col, row]); }
-            d++;
-            for (let i = 0; i < d && cells.length < count; i++) { col--; if (!occupiedCells.has(`${col},${row}`)) cells.push([col, row]); }
-            for (let i = 0; i < d && cells.length < count; i++) { row--; if (!occupiedCells.has(`${col},${row}`)) cells.push([col, row]); }
-            d++;
-            if (d > 60) break; // safety
+        const visited = new Set([`${centerCol},${centerRow}`]);
+        const queue = [[centerCol, centerRow]];
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+        while (queue.length > 0 && cells.length < count) {
+            const [c, r] = queue.shift();
+            for (const [dc, dr] of dirs) {
+                const nc = c + dc, nr = r + dr;
+                const key = `${nc},${nr}`;
+                if (visited.has(key)) continue;
+                visited.add(key);
+                queue.push([nc, nr]);
+                if (!occupiedCells.has(key)) cells.push([nc, nr]);
+                if (cells.length >= count) break;
+            }
         }
         return cells;
     }
@@ -611,29 +615,29 @@ function renderMusicMap(canvas, tracks) {
 
     // ── hover overlay 버튼 (하트 + ...) ──────────────────────────────────────
     const hoverOverlay = document.createElement('div');
-    hoverOverlay.style.cssText = 'position:fixed;pointer-events:none;z-index:150;display:none;';
+    hoverOverlay.style.cssText = 'position:fixed;pointer-events:none;z-index:150;display:none;border-radius:12px;overflow:hidden;';
 
-    const svgHeartFilled = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
-    const svgHeartEmpty = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+    const svgHeartFilled = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:45%;height:45%"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+    const svgHeartEmpty  = `<svg viewBox="0 0 24 24" fill="none"          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:45%;height:45%"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
 
     const mapHoverHeart = document.createElement('button');
-    mapHoverHeart.style.cssText = 'position:absolute;bottom:5px;right:5px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.45);border:none;color:rgba(255,255,255,.85);cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);pointer-events:auto;';
+    mapHoverHeart.style.cssText = 'position:absolute;bottom:0;right:0;width:38%;height:32%;background:rgba(0,0,0,.52);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);pointer-events:auto;border-top-left-radius:10px;';
+    mapHoverHeart.onmousedown = e => e.stopPropagation();
     mapHoverHeart.onclick = e => {
         e.stopPropagation();
         if (!_mapHoverTrack) return;
         const track = _mapHoverTrack;
-        const isFav = !!(lastFavorites||[]).find(f=>f.track_key===track.track_key);
         toggleFavorite(track, null).then(() => {
             const nowFav = !!(lastFavorites||[]).find(f=>f.track_key===track.track_key);
             mapHoverHeart.innerHTML = nowFav ? svgHeartFilled : svgHeartEmpty;
-            mapHoverHeart.style.color = '#fff';
             track.is_favorite = nowFav;
         });
     };
 
     const mapHoverDots = document.createElement('button');
-    mapHoverDots.style.cssText = 'position:absolute;bottom:5px;left:5px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.45);border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;backdrop-filter:blur(4px);pointer-events:auto;';
-    mapHoverDots.innerHTML = '<span style="display:block;width:3px;height:3px;background:rgba(255,255,255,.85);border-radius:50%;"></span>'.repeat(3);
+    mapHoverDots.style.cssText = 'position:absolute;bottom:0;left:0;width:38%;height:32%;background:rgba(0,0,0,.52);border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12%;backdrop-filter:blur(4px);pointer-events:auto;border-top-right-radius:10px;';
+    mapHoverDots.innerHTML = '<span style="display:block;width:18%;padding-bottom:18%;background:#fff;border-radius:50%;"></span>'.repeat(3);
+    mapHoverDots.onmousedown = e => e.stopPropagation();
     mapHoverDots.onclick = e => {
         e.stopPropagation();
         if (!_mapHoverTrack) return;
@@ -656,14 +660,13 @@ function renderMusicMap(canvas, tracks) {
         if (!sx) return;
         const size = half * 2;
         hoverOverlay.style.display = 'block';
-        hoverOverlay.style.left = (sx - half) + 'px';
-        hoverOverlay.style.top  = (sy - half) + 'px';
+        hoverOverlay.style.left   = (sx - half) + 'px';
+        hoverOverlay.style.top    = (sy - half) + 'px';
         hoverOverlay.style.width  = size + 'px';
         hoverOverlay.style.height = size + 'px';
         _mapHoverTrack = item.track;
         const isFav = !!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key);
         mapHoverHeart.innerHTML = isFav ? svgHeartFilled : svgHeartEmpty;
-        mapHoverHeart.style.color = '#fff';
     }
 
     const onMapDestroy = () => { hoverOverlay.remove(); };
