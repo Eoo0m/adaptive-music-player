@@ -553,12 +553,10 @@ function renderMusicMap(canvas, tracks) {
                 ctx.restore();
             }
 
-            if (!isSeed && (isFav || isHov)) {
+            if (!isSeed && isHov) {
                 ctx.save(); ctx.translate(sx,sy);
                 ctx.beginPath(); roundRect(ctx,-half,-half,size,size,r);
-                if (isFav) { ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=Math.max(3,size*.065); ctx.shadowColor='rgba(255,255,255,.4)'; ctx.shadowBlur=isHov?size*.4:size*.2; }
-                else if (isBridge) { ctx.strokeStyle='#4a9eff'; ctx.lineWidth=Math.max(2,size*.04); ctx.shadowColor='#4a9eff'; ctx.shadowBlur=isHov?size*.45:size*.2; }
-                else { ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=Math.max(1.5,size*.03); ctx.shadowColor='rgba(255,255,255,.35)'; ctx.shadowBlur=size*.25; }
+                ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=Math.max(1.5,size*.03); ctx.shadowColor='rgba(255,255,255,.35)'; ctx.shadowBlur=size*.25;
                 ctx.stroke(); ctx.restore();
             }
         }
