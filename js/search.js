@@ -826,7 +826,7 @@ async function _openTrackDetail(track, skipNav = false) {
     const btnGroup = document.createElement('div');
     btnGroup.style.cssText = 'display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0;position:relative;';
     // search-grid-heart는 기본 position:absolute라 여기선 static으로 덮어야 함
-    const _btnStyle = 'position:static!important;top:auto!important;right:auto!important;';
+    const _btnStyle = 'position:static!important;top:auto!important;right:auto!important;bottom:auto!important;opacity:1!important;';
 
     const playBtn = document.createElement('button');
     playBtn.className = 'search-grid-heart';
