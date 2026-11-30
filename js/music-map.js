@@ -622,7 +622,15 @@ function renderMusicMap(canvas, tracks) {
 
     const mapHoverHeart = document.createElement('button');
     mapHoverHeart.style.cssText = 'position:absolute;bottom:0;right:0;width:38%;height:32%;background:rgba(0,0,0,.52);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);pointer-events:auto;border-top-left-radius:10px;';
-    mapHoverHeart.onmousedown = e => e.stopPropagation();
+    mapHoverHeart.onmousedown = e => {
+        // drag 시작은 허용하되 클릭 판정도 유지
+        isDragging = true;
+        dragStart = { x: e.clientX, y: e.clientY };
+        camStart = { x: cam.tx, y: cam.ty };
+        lastDragPos = { x: e.clientX, y: e.clientY };
+        velocity = { x: 0, y: 0 };
+        e._isButtonClick = true;
+    };
     mapHoverHeart.onclick = e => {
         e.stopPropagation();
         if (!_mapHoverTrack) return;
@@ -637,7 +645,14 @@ function renderMusicMap(canvas, tracks) {
     const mapHoverDots = document.createElement('button');
     mapHoverDots.style.cssText = 'position:absolute;bottom:0;left:0;width:38%;height:32%;background:rgba(0,0,0,.52);border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12%;backdrop-filter:blur(4px);pointer-events:auto;border-top-right-radius:10px;';
     mapHoverDots.innerHTML = '<span style="display:block;width:18%;padding-bottom:18%;background:#fff;border-radius:50%;"></span>'.repeat(3);
-    mapHoverDots.onmousedown = e => e.stopPropagation();
+    mapHoverDots.onmousedown = e => {
+        isDragging = true;
+        dragStart = { x: e.clientX, y: e.clientY };
+        camStart = { x: cam.tx, y: cam.ty };
+        lastDragPos = { x: e.clientX, y: e.clientY };
+        velocity = { x: 0, y: 0 };
+        e._isButtonClick = true;
+    };
     mapHoverDots.onclick = e => {
         e.stopPropagation();
         if (!_mapHoverTrack) return;
@@ -658,10 +673,11 @@ function renderMusicMap(canvas, tracks) {
         }
         const { screenX: sx, screenY: sy, screenHalf: half } = item;
         if (!sx) return;
+        const rect = canvas.getBoundingClientRect();
         const size = half * 2;
         hoverOverlay.style.display = 'block';
-        hoverOverlay.style.left   = (sx - half) + 'px';
-        hoverOverlay.style.top    = (sy - half) + 'px';
+        hoverOverlay.style.left   = (rect.left + sx - half) + 'px';
+        hoverOverlay.style.top    = (rect.top  + sy - half) + 'px';
         hoverOverlay.style.width  = size + 'px';
         hoverOverlay.style.height = size + 'px';
         _mapHoverTrack = item.track;
