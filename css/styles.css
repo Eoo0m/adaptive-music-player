@@ -3699,6 +3699,10 @@ body > .loading-indicator {
     position: absolute;
     inset: 0;
     background: linear-gradient(to top, rgba(0,0,0,.72) 0%, rgba(0,0,0,.18) 55%, transparent 100%);
+    transition: background .2s;
+}
+.search-grid-cover:hover .search-grid-gradient {
+    background: linear-gradient(to top, rgba(0,0,0,.85) 0%, rgba(0,0,0,.45) 55%, rgba(0,0,0,.2) 100%);
 }
 .search-grid-info {
     position: absolute;
