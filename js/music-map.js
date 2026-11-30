@@ -476,7 +476,7 @@ function renderMusicMap(canvas, tracks) {
         cam.y += (cam.ty - cam.y) * 0.22;
 
         for (const item of grid) {
-            if (item.animT < 1) item.animT = Math.min(1, item.animT + 0.022);
+            if (item.animT < 1) item.animT = Math.min(1, item.animT + 0.014);
         }
 
         ctx.clearRect(0, 0, lw(), lh());
@@ -526,7 +526,7 @@ function renderMusicMap(canvas, tracks) {
 
             // ── ghost 로딩 셀 렌더 ──
             if (item.isGhost) {
-                const shimmer = 0.45 + 0.18 * Math.sin(Date.now() / 600 + item.track.loadingPhase * Math.PI * 2);
+                const shimmer = 0.38 + 0.15 * Math.sin(Date.now() / 900 + item.track.loadingPhase * Math.PI * 2);
                 ctx.save();
                 ctx.translate(sx, sy);
                 ctx.beginPath(); roundRect(ctx, -half, -half, size, size, r); ctx.clip();
