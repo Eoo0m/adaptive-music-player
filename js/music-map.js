@@ -287,7 +287,7 @@ function renderMusicMap(canvas, tracks) {
 
     // ── 추천 확장: 클릭 트랙 주변 셀에 추천곡 채우기 ─────────────────────────
     function _spiralCells(centerCol, centerRow, count) {
-        // BFS로 가까운 순서대로 빈 셀 탐색
+        // BFS로 가까운 순서대로 주변 셀 탐색 (기존 커버 포함)
         const cells = [];
         const visited = new Set([`${centerCol},${centerRow}`]);
         const queue = [[centerCol, centerRow]];
@@ -300,7 +300,7 @@ function renderMusicMap(canvas, tracks) {
                 if (visited.has(key)) continue;
                 visited.add(key);
                 queue.push([nc, nr]);
-                if (!occupiedCells.has(key)) cells.push([nc, nr]);
+                cells.push([nc, nr]);
                 if (cells.length >= count) break;
             }
         }
@@ -323,16 +323,20 @@ function renderMusicMap(canvas, tracks) {
         const emptyCells = _spiralCells(item.col, item.row, EXPAND);
         if (emptyCells.length === 0) { loadingSeeds.delete(track.track_key); return; }
 
-        // 1. ghost 로딩 아이템 추가
+        // 1. ghost 로딩 아이템 추가 (기존 커버가 있으면 교체)
         const ghostItems = emptyCells.map(([col, row]) => {
             const { px, py } = _colRowToPx(col, row);
+            const key = `${col},${row}`;
+            // 해당 셀에 기존 아이템 있으면 제거 (seed 커버는 보존)
+            const existIdx = grid.findIndex(g => g.col === col && g.row === row && !g.isGhost && g !== item);
+            if (existIdx !== -1) grid.splice(existIdx, 1);
             const ghost = {
                 track: { track_key: `__ghost_${col}_${row}`, isLoading: true, loadingPhase: Math.random() },
                 col, row, px, py, apx: item.px, apy: item.py, animT: 0,  // 클릭 커버에서 퍼져나옴
                 isGhost: true,
                 seedKey: track.track_key,
             };
-            occupiedCells.add(`${col},${row}`);
+            occupiedCells.add(key);
             grid.push(ghost);
             return ghost;
         });
