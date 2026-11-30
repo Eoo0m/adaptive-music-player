@@ -1939,8 +1939,9 @@ body {
 
 .heart-btn {
     position: absolute;
-    top: 6px;
+    bottom: 6px;
     right: 6px;
+    top: auto;
     background: rgba(0,0,0,.35);
     border: none;
     color: rgba(255, 255, 255, .75);
@@ -1970,7 +1971,8 @@ body {
 }
 
 .heart-btn.favorited {
-    color: #ff6b81
+    color: #fff;
+    opacity: 1
 }
 
 .album-cover-wrapper:hover .heart-btn.favorited {
@@ -1978,7 +1980,7 @@ body {
 }
 
 .heart-btn.favorited:hover {
-    color: #ff4757;
+    color: #fff;
     transform: scale(1.3)
 }
 
@@ -1995,8 +1997,10 @@ body {
 /* ===== Track Dots Button & Menu ===== */
 .track-dots-btn {
     position: absolute;
-    top: 5px;
-    right: 5px;
+    bottom: 6px;
+    left: 6px;
+    top: auto;
+    right: auto;
     background: rgba(0,0,0,.45);
     border: none;
     cursor: pointer;
