@@ -748,13 +748,14 @@ function renderMusicMap(canvas, tracks) {
         lastDragPos={x:e.clientX,y:e.clientY}; velocity={x:0,y:0};
         newWrap.style.cursor='grabbing';
         selectedItem=null;
-        // mousedown 시점의 hit item 저장 (mouseup 때 screenX가 바뀔 수 있으므로)
         clickDownItem = hitTest(e.clientX, e.clientY);
+        console.log('[map] mousedown hit:', clickDownItem?.track?.title, 'at', e.clientX, e.clientY, 'canvas rect:', canvas.getBoundingClientRect().left.toFixed(0), canvas.getBoundingClientRect().top.toFixed(0));
     });
     window.addEventListener('mouseup', e => {
         if (!isDragging) return;
         const moved=Math.abs(e.clientX-dragStart.x)>4||Math.abs(e.clientY-dragStart.y)>4;
         isDragging=false; newWrap.style.cursor='grab';
+        console.log('[map] mouseup moved:', moved, 'item:', clickDownItem?.track?.title);
         if (!moved) {
             velocity={x:0,y:0};
             const item = clickDownItem;
