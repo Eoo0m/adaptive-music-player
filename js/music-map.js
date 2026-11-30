@@ -365,12 +365,6 @@ function renderMusicMap(canvas, tracks) {
         recTracks.forEach((rec, i) => {
             const ghost = ghostItems[i];
             if (!ghost) return;
-            // 이미 맵에 있는 트랙은 ghost 제거
-            if (existingKeys.has(rec.track_key)) {
-                const idx = grid.indexOf(ghost);
-                if (idx !== -1) { grid.splice(idx, 1); occupiedCells.delete(`${ghost.col},${ghost.row}`); }
-                return;
-            }
             const recTrack = { ...rec, title: rec.title || rec.track, is_favorite: favKeys.has(rec.track_key), is_seed: false };
             ghost.track = recTrack;
             ghost.isGhost = false;
