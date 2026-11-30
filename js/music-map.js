@@ -600,10 +600,7 @@ function renderMusicMap(canvas, tracks) {
         if (hoveredItem && !hoveredItem.isGhost) _drawHoverButtons(hoveredItem);
     }
 
-    const oldWrap = canvas.parentElement;
-    const newWrap = oldWrap.cloneNode(false);
-    newWrap.appendChild(canvas);
-    oldWrap.parentElement.replaceChild(newWrap, oldWrap);
+    const newWrap = canvas.parentElement;
 
     function hitTest(mx, my) {
         const rect = canvas.getBoundingClientRect();
@@ -658,29 +655,24 @@ function renderMusicMap(canvas, tracks) {
             ctx.fill();
         });
 
-        // 하트 아이콘
+        // 하트 아이콘 (SVG path: viewBox 0 0 24 24, 중심 12,12)
         const isFav = !!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key);
         const hcx = sx + half - btnW / 2;
         const hcy = by + btnH / 2;
-        const hs = Math.max(6, size * 0.115);
+        const hs = Math.max(5, size * 0.1) / 12; // 24px viewBox → scale factor
         ctx.save();
-        ctx.translate(hcx, hcy + hs * 0.05);
+        ctx.translate(hcx - 12 * hs, hcy - 12 * hs);
         ctx.scale(hs, hs);
-        ctx.beginPath();
-        ctx.moveTo(0, 0.32);
-        ctx.bezierCurveTo(0, 0.1,  -0.52, 0.08, -0.52, -0.22);
-        ctx.bezierCurveTo(-0.52, -0.56, 0, -0.58, 0, -0.28);
-        ctx.bezierCurveTo(0, -0.58,  0.52, -0.56,  0.52, -0.22);
-        ctx.bezierCurveTo(0.52, 0.08, 0, 0.1, 0, 0.32);
-        ctx.closePath();
+        const heartPath = new Path2D('M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z');
         if (isFav) {
             ctx.fillStyle = '#fff';
-            ctx.fill();
+            ctx.fill(heartPath);
         } else {
             ctx.strokeStyle = '#fff';
-            ctx.lineWidth = 0.12;
+            ctx.lineWidth = 2 / hs;
             ctx.lineJoin = 'round';
-            ctx.stroke();
+            ctx.lineCap = 'round';
+            ctx.stroke(heartPath);
         }
         ctx.restore();
 
