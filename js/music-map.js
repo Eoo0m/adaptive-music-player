@@ -415,12 +415,16 @@ function renderMusicMap(canvas, tracks) {
     }
 
     function roundRect(ctx, x, y, w, h, r) {
+        const tl = typeof r === 'object' ? (r.tl||0) : r;
+        const tr = typeof r === 'object' ? (r.tr||0) : r;
+        const br = typeof r === 'object' ? (r.br||0) : r;
+        const bl = typeof r === 'object' ? (r.bl||0) : r;
         ctx.beginPath();
-        ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
-        ctx.quadraticCurveTo(x+w,y,x+w,y+r); ctx.lineTo(x+w,y+h-r);
-        ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); ctx.lineTo(x+r,y+h);
-        ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r);
-        ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+        ctx.moveTo(x+tl,y); ctx.lineTo(x+w-tr,y);
+        ctx.quadraticCurveTo(x+w,y,x+w,y+tr); ctx.lineTo(x+w,y+h-br);
+        ctx.quadraticCurveTo(x+w,y+h,x+w-br,y+h); ctx.lineTo(x+bl,y+h);
+        ctx.quadraticCurveTo(x,y+h,x,y+h-bl); ctx.lineTo(x,y+tl);
+        ctx.quadraticCurveTo(x,y,x+tl,y); ctx.closePath();
     }
 
     function truncate(ctx, text, maxW) {
@@ -591,6 +595,9 @@ function renderMusicMap(canvas, tracks) {
                 ctx.stroke(); ctx.restore();
             }
         }
+
+        // hover 버튼 맨 마지막에 그리기 (다른 모든 요소 위)
+        if (hoveredItem && !hoveredItem.isGhost) _drawHoverButtons(hoveredItem);
     }
 
     const oldWrap = canvas.parentElement;
@@ -613,79 +620,89 @@ function renderMusicMap(canvas, tracks) {
 
     const mapTooltip = document.getElementById('mapTooltip');
 
-    // ── hover overlay 버튼 (하트 + ...) ──────────────────────────────────────
-    const hoverOverlay = document.createElement('div');
-    hoverOverlay.style.cssText = 'position:fixed;pointer-events:none;z-index:150;display:none;border-radius:12px;overflow:hidden;';
-
-    const svgHeartFilled = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:45%;height:45%"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
-    const svgHeartEmpty  = `<svg viewBox="0 0 24 24" fill="none"          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:45%;height:45%"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
-
-    const mapHoverHeart = document.createElement('button');
-    mapHoverHeart.style.cssText = 'position:absolute;bottom:0;right:0;width:38%;height:32%;background:rgba(0,0,0,.52);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);pointer-events:auto;border-top-left-radius:10px;';
-    mapHoverHeart.onmousedown = e => {
-        // drag 시작은 허용하되 클릭 판정도 유지
-        isDragging = true;
-        dragStart = { x: e.clientX, y: e.clientY };
-        camStart = { x: cam.tx, y: cam.ty };
-        lastDragPos = { x: e.clientX, y: e.clientY };
-        velocity = { x: 0, y: 0 };
-        e._isButtonClick = true;
-    };
-    mapHoverHeart.onclick = e => {
-        e.stopPropagation();
-        if (!_mapHoverTrack) return;
-        const track = _mapHoverTrack;
-        toggleFavorite(track, null).then(() => {
-            const nowFav = !!(lastFavorites||[]).find(f=>f.track_key===track.track_key);
-            mapHoverHeart.innerHTML = nowFav ? svgHeartFilled : svgHeartEmpty;
-            track.is_favorite = nowFav;
-        });
-    };
-
-    const mapHoverDots = document.createElement('button');
-    mapHoverDots.style.cssText = 'position:absolute;bottom:0;left:0;width:38%;height:32%;background:rgba(0,0,0,.52);border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12%;backdrop-filter:blur(4px);pointer-events:auto;border-top-right-radius:10px;';
-    mapHoverDots.innerHTML = '<span style="display:block;width:18%;padding-bottom:18%;background:#fff;border-radius:50%;"></span>'.repeat(3);
-    mapHoverDots.onmousedown = e => {
-        isDragging = true;
-        dragStart = { x: e.clientX, y: e.clientY };
-        camStart = { x: cam.tx, y: cam.ty };
-        lastDragPos = { x: e.clientX, y: e.clientY };
-        velocity = { x: 0, y: 0 };
-        e._isButtonClick = true;
-    };
-    mapHoverDots.onclick = e => {
-        e.stopPropagation();
-        if (!_mapHoverTrack) return;
-        _openTrackMenu(e, _mapHoverTrack, mapHoverDots, {});
-    };
-
-    hoverOverlay.appendChild(mapHoverDots);
-    hoverOverlay.appendChild(mapHoverHeart);
-    document.body.appendChild(hoverOverlay);
-
+    // ── hover 버튼 영역 (canvas draw, DOM 없음) ───────────────────────────────
+    // hover 중인 아이템의 하단에 하트/dots 버튼을 canvas에 직접 그림
+    // 클릭 판정은 mouseup에서 좌표로 직접 계산
     let _mapHoverTrack = null;
 
-    function _updateHoverOverlay(item) {
-        if (!item || isDragging) {
-            hoverOverlay.style.display = 'none';
-            _mapHoverTrack = null;
-            return;
-        }
+    function _drawHoverButtons(item) {
+        if (!item || item.isGhost) return;
         const { screenX: sx, screenY: sy, screenHalf: half } = item;
         if (!sx) return;
-        const rect = canvas.getBoundingClientRect();
         const size = half * 2;
-        hoverOverlay.style.display = 'block';
-        hoverOverlay.style.left   = (rect.left + sx - half) + 'px';
-        hoverOverlay.style.top    = (rect.top  + sy - half) + 'px';
-        hoverOverlay.style.width  = size + 'px';
-        hoverOverlay.style.height = size + 'px';
-        _mapHoverTrack = item.track;
+        const btnH = size * 0.30;
+        const btnW = size * 0.42;
+        const br = size * 0.08;
+        const by = sy + half - btnH; // 버튼 상단 y
+
+        ctx.save();
+        ctx.globalAlpha = 0.92;
+
+        // 왼쪽 dots 버튼 배경
+        ctx.fillStyle = 'rgba(0,0,0,0.58)';
+        ctx.beginPath();
+        roundRect(ctx, sx - half, by, btnW, btnH, { tl:0, tr:br, bl:0, br:0 });
+        ctx.fill();
+
+        // 오른쪽 하트 버튼 배경
+        ctx.beginPath();
+        roundRect(ctx, sx + half - btnW, by, btnW, btnH, { tl:br, tr:0, bl:0, br:0 });
+        ctx.fill();
+
+        ctx.globalAlpha = 1;
+
+        // dots (세로 3개)
+        const dotR = Math.max(2, size * 0.028);
+        const dotX = sx - half + btnW / 2;
+        const dotGap = btnH * 0.22;
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        for (let i = -1; i <= 1; i++) {
+            ctx.beginPath();
+            ctx.arc(dotX, by + btnH/2 + i * (dotR*2 + dotGap*0.5), dotR, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        // 하트
         const isFav = !!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key);
-        mapHoverHeart.innerHTML = isFav ? svgHeartFilled : svgHeartEmpty;
+        const hx = sx + half - btnW / 2;
+        const hy = by + btnH / 2;
+        const hs = Math.max(8, size * 0.13);
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = Math.max(1.2, hs * 0.12);
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        // 하트 path (normalized, centered at hx,hy)
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.scale(hs, hs);
+        ctx.beginPath();
+        ctx.moveTo(0, 0.3);
+        ctx.bezierCurveTo(-0.05, 0.1, -0.5, 0.1, -0.5, -0.2);
+        ctx.bezierCurveTo(-0.5, -0.55, 0, -0.6, 0, -0.3);
+        ctx.bezierCurveTo(0, -0.6, 0.5, -0.55, 0.5, -0.2);
+        ctx.bezierCurveTo(0.5, 0.1, 0.05, 0.1, 0, 0.3);
+        ctx.closePath();
+        if (isFav) { ctx.fill(); }
+        else { ctx.globalAlpha = 0.9; ctx.stroke(); }
+        ctx.restore();
+
+        ctx.restore();
+
+        // 클릭 판정용 영역 저장
+        item._btnDotsRect  = { x: sx - half,          y: by, w: btnW, h: btnH };
+        item._btnHeartRect = { x: sx + half - btnW,   y: by, w: btnW, h: btnH };
     }
 
-    const onMapDestroy = () => { hoverOverlay.remove(); };
+    function _rectHit(rect, cx, cy) {
+        return cx >= rect.x && cx <= rect.x + rect.w && cy >= rect.y && cy <= rect.y + rect.h;
+    }
+
+    function _updateHoverOverlay(item) {
+        _mapHoverTrack = (item && !item.isGhost) ? item.track : null;
+    }
+
+    const onMapDestroy = () => {};
 
     const onMouseMove = e => {
         if (!isDragging) return;
@@ -753,7 +770,21 @@ function renderMusicMap(canvas, tracks) {
             velocity={x:0,y:0};
             const item=hitTest(e.clientX,e.clientY);
             if (item && !item.isGhost) {
-                if (playerCurrentTrack && playerCurrentTrack.track_key === item.track.track_key) {
+                // canvas-relative 좌표
+                const rect = canvas.getBoundingClientRect();
+                const cx = e.clientX - rect.left;
+                const cy = e.clientY - rect.top;
+
+                if (item._btnHeartRect && _rectHit(item._btnHeartRect, cx, cy)) {
+                    // 하트 버튼 클릭
+                    toggleFavorite(item.track, null).then(() => {
+                        item.track.is_favorite = !!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key);
+                    });
+                } else if (item._btnDotsRect && _rectHit(item._btnDotsRect, cx, cy)) {
+                    // dots 버튼 클릭 — 가상 anchor 위치로 메뉴 열기
+                    const fakeEl = { getBoundingClientRect: () => ({ left: e.clientX, top: e.clientY, right: e.clientX, bottom: e.clientY, width: 0, height: 0 }) };
+                    _openTrackMenu(e, item.track, fakeEl, {});
+                } else if (playerCurrentTrack && playerCurrentTrack.track_key === item.track.track_key) {
                     playerTogglePlayPause();
                 } else {
                     // 카메라 중앙 이동 + 주변 추천 확장
