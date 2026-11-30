@@ -407,9 +407,15 @@ function _makeFavListSection(title, tracks, onClickTrack) {
         info.className = 'fav-list-info';
         info.innerHTML = `<div class="fav-list-title">${t.title || t.track_name || ''}</div><div class="fav-list-artist">${t.artist || ''}</div>`;
 
+        const dotsBtn = document.createElement('button');
+        dotsBtn.className = 'fav-dots-btn';
+        dotsBtn.innerHTML = '<span></span><span></span><span></span>';
+        dotsBtn.onclick = (e) => { e.stopPropagation(); _openTrackMenu(e, t, dotsBtn, {}); };
+
         item.appendChild(num);
         item.appendChild(cover);
         item.appendChild(info);
+        item.appendChild(dotsBtn);
         list.appendChild(item);
     });
 
