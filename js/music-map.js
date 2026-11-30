@@ -491,16 +491,6 @@ function renderMusicMap(canvas, tracks) {
             });
         }
 
-        if (hoveredItem && !hoveredItem.isGhost) {
-            const k = hoveredItem.track.track_key;
-            const cur = hoverScales.get(k) || 1;
-            hoverScales.set(k, cur + (1.3 - cur) * 0.13);
-        }
-        for (const [k, v] of hoverScales) {
-            if (hoveredItem && k === hoveredItem.track.track_key) continue;
-            if (Math.abs(v - 1) < 0.001) { hoverScales.set(k, 1); continue; }
-            hoverScales.set(k, v + (1 - v) * 0.13);
-        }
 
         for (const item of drawOrder) {
             const { track, px, py, apx, apy, animT } = item;
@@ -508,14 +498,12 @@ function renderMusicMap(canvas, tracks) {
             const curPx = apx + (px - apx) * e;
             const curPy = apy + (py - apy) * e;
             const { sx, sy } = toScreen(curPx, curPy);
-            const hs = hoverScales.get(track.track_key) || 1;
-
             const ndx = (sx - cx) / (lw() * 0.48);
             const ndy = (sy - cy) / (lh() * 0.48);
             const pf = Math.max(0.3, 1 - Math.sqrt(ndx*ndx+ndy*ndy) * 0.58);
             const isPlaying = !item.isGhost && playerIsPlaying && playerCurrentTrack && playerCurrentTrack.track_key === track.track_key;
             const pulse = isPlaying ? (1 + 0.07 * Math.sin(Date.now() / 280)) : 1;
-            const size = COVER * cam.scale * hs * pf * pulse;
+            const size = COVER * cam.scale * pf * pulse;
             const half = size / 2;
 
             item.screenX = sx; item.screenY = sy; item.screenHalf = half;
@@ -544,12 +532,11 @@ function renderMusicMap(canvas, tracks) {
 
             ctx.save();
             ctx.translate(sx, sy);
-            if (isHov) { ctx.shadowColor='rgba(0,0,0,.8)'; ctx.shadowBlur=size*.4; ctx.shadowOffsetY=size*.06; }
             ctx.beginPath(); roundRect(ctx,-half,-half,size,size,r); ctx.clip();
-            ctx.shadowBlur=0; ctx.shadowOffsetY=0;
             if (img) { ctx.drawImage(img,-half,-half,size,size); }
             else { ctx.fillStyle='#1a1a24'; ctx.fill(); }
             if (!isSeed && !isFav && !isHov) { ctx.fillStyle='rgba(0,0,0,.28)'; ctx.fillRect(-half,-half,size,size); }
+            if (isHov) { ctx.fillStyle='rgba(0,0,0,.38)'; ctx.fillRect(-half,-half,size,size); }
             ctx.restore();
 
             const txtAlpha = Math.min(1, Math.max(0, (animT - 0.7) / 0.3));
