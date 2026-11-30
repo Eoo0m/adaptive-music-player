@@ -222,14 +222,23 @@ function renderMusicMap(canvas, tracks) {
     const maxCol = Math.max(...tracks.map(t => t.grid_col ?? t.x ?? 0));
     const maxRow = Math.max(...tracks.map(t => t.grid_row ?? t.y ?? 0));
 
-    const grid = tracks.map(track => {
+    // col/row 오프셋 — 그리드 확장 시 px 계산 기준점
+    let colOffset = maxCol / 2;
+    let rowOffset = maxRow / 2;
+
+    let grid = tracks.map(track => {
         const col = track.grid_col ?? track.x ?? 0;
         const row = track.grid_row ?? track.y ?? 0;
-        const px = col * STEP - maxCol * STEP / 2;
-        const py = row * VSTEP - maxRow * VSTEP / 2;
+        const px = col * STEP - colOffset * STEP;
+        const py = row * VSTEP - rowOffset * VSTEP;
         const spread = 2.5;
-        return { track, px, py, apx: px * spread, apy: py * spread, animT: 0 };
+        return { track, col, row, px, py, apx: px * spread, apy: py * spread, animT: 0 };
     });
+
+    // 점유 셀 추적
+    const occupiedCells = new Set(grid.map(g => `${g.col},${g.row}`));
+    // 추천 로딩 중인 track_key Set
+    const loadingSeeds = new Set();
 
     const images = {};
     const TARGET_SCALE = window.innerWidth <= 768 ? 0.65 : 0.95;
@@ -243,15 +252,19 @@ function renderMusicMap(canvas, tracks) {
     let destroyed = false;
 
     const PAD = COVER * 2;
-    const gxMin = Math.min(...grid.map(g=>g.px)) - PAD;
-    const gxMax = Math.max(...grid.map(g=>g.px)) + PAD;
-    const gyMin = Math.min(...grid.map(g=>g.py)) - PAD;
-    const gyMax = Math.max(...grid.map(g=>g.py)) + PAD;
+    let camBounds = { gxMin: 0, gxMax: 0, gyMin: 0, gyMax: 0 };
+    function recalcBounds() {
+        camBounds.gxMin = Math.min(...grid.map(g=>g.px)) - PAD;
+        camBounds.gxMax = Math.max(...grid.map(g=>g.px)) + PAD;
+        camBounds.gyMin = Math.min(...grid.map(g=>g.py)) - PAD;
+        camBounds.gyMax = Math.max(...grid.map(g=>g.py)) + PAD;
+    }
+    recalcBounds();
 
     function clampCam() {
         const s = cam.scale, w = lw(), h = lh();
-        cam.tx = Math.max(-gxMax * s, Math.min(w - gxMin * s, cam.tx));
-        cam.ty = Math.max(-gyMax * s, Math.min(h - gyMin * s, cam.ty));
+        cam.tx = Math.max(-camBounds.gxMax * s, Math.min(w - camBounds.gxMin * s, cam.tx));
+        cam.ty = Math.max(-camBounds.gyMax * s, Math.min(h - camBounds.gyMin * s, cam.ty));
     }
     let hoveredItem = null;
     let selectedItem = null;
@@ -271,6 +284,107 @@ function renderMusicMap(canvas, tracks) {
 
     let drawOrder = [...grid];
     let lastHoveredItem = null;
+
+    // ── 추천 확장: 클릭 트랙 주변 셀에 추천곡 채우기 ─────────────────────────
+    function _spiralCells(centerCol, centerRow, count) {
+        // 나선형으로 주변 빈 셀 탐색
+        const cells = [];
+        let d = 1;
+        let col = centerCol, row = centerRow;
+        while (cells.length < count) {
+            for (let i = 0; i < d && cells.length < count; i++) { col++; if (!occupiedCells.has(`${col},${row}`)) cells.push([col, row]); }
+            for (let i = 0; i < d && cells.length < count; i++) { row++; if (!occupiedCells.has(`${col},${row}`)) cells.push([col, row]); }
+            d++;
+            for (let i = 0; i < d && cells.length < count; i++) { col--; if (!occupiedCells.has(`${col},${row}`)) cells.push([col, row]); }
+            for (let i = 0; i < d && cells.length < count; i++) { row--; if (!occupiedCells.has(`${col},${row}`)) cells.push([col, row]); }
+            d++;
+            if (d > 60) break; // safety
+        }
+        return cells;
+    }
+
+    function _colRowToPx(col, row) {
+        return {
+            px: col * STEP - colOffset * STEP,
+            py: row * VSTEP - rowOffset * VSTEP,
+        };
+    }
+
+    async function _expandWithRecommend(item) {
+        const track = item.track;
+        if (loadingSeeds.has(track.track_key)) return;
+        loadingSeeds.add(track.track_key);
+
+        const EXPAND = 20;
+        const emptyCells = _spiralCells(item.col, item.row, EXPAND);
+        if (emptyCells.length === 0) { loadingSeeds.delete(track.track_key); return; }
+
+        // 1. ghost 로딩 아이템 추가
+        const ghostItems = emptyCells.map(([col, row]) => {
+            const { px, py } = _colRowToPx(col, row);
+            const ghost = {
+                track: { track_key: `__ghost_${col}_${row}`, isLoading: true, loadingPhase: Math.random() },
+                col, row, px, py, apx: px, apy: py, animT: 0,
+                isGhost: true,
+                seedKey: track.track_key,
+            };
+            occupiedCells.add(`${col},${row}`);
+            grid.push(ghost);
+            return ghost;
+        });
+        drawOrder = [...grid];
+        recalcBounds();
+
+        // 2. recommend API
+        let recTracks = [];
+        try {
+            const res = await fetch(`${API_BASE_URL}/recommend`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                body: JSON.stringify({ track_key: track.track_key, num_recommendations: EXPAND }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                recTracks = (data.recommendations || []).slice(0, EXPAND);
+            }
+        } catch(e) { console.warn('recommend expand failed:', e); }
+
+        if (destroyed) return;
+
+        // 3. ghost → 실제 트랙으로 교체
+        const favKeys = new Set((lastFavorites || []).map(f => f.track_key));
+        const existingKeys = new Set(grid.filter(g => !g.isGhost).map(g => g.track.track_key));
+        recTracks.forEach((rec, i) => {
+            const ghost = ghostItems[i];
+            if (!ghost) return;
+            // 이미 맵에 있는 트랙은 ghost 제거
+            if (existingKeys.has(rec.track_key)) {
+                const idx = grid.indexOf(ghost);
+                if (idx !== -1) { grid.splice(idx, 1); occupiedCells.delete(`${ghost.col},${ghost.row}`); }
+                return;
+            }
+            const recTrack = { ...rec, title: rec.title || rec.track, is_favorite: favKeys.has(rec.track_key), is_seed: false };
+            ghost.track = recTrack;
+            ghost.isGhost = false;
+            ghost.animT = 0;
+            // 이미지 프리로드
+            if (rec.cover_image_url) {
+                const img = new Image(); img.crossOrigin = 'anonymous';
+                img.onload = () => { images[rec.track_key] = img; };
+                img.onerror = () => { images[rec.track_key] = null; };
+                img.src = rec.cover_image_url;
+            }
+        });
+        // 남은 ghost 제거 (추천곡이 부족할 경우)
+        ghostItems.slice(recTracks.length).forEach(ghost => {
+            const idx = grid.indexOf(ghost);
+            if (idx !== -1) { grid.splice(idx, 1); occupiedCells.delete(`${ghost.col},${ghost.row}`); }
+        });
+
+        drawOrder = [...grid];
+        recalcBounds();
+        loadingSeeds.delete(track.track_key);
+    }
 
     Promise.all(tracks.map(t => {
         if (!t.cover_image_url) return Promise.resolve();
@@ -366,12 +480,12 @@ function renderMusicMap(canvas, tracks) {
         if (hoveredItem !== lastHoveredItem) {
             lastHoveredItem = hoveredItem;
             drawOrder = [...grid].sort((a,b) => {
-                const r = t => hoveredItem===t?2:t.track.is_seed?1:0;
+                const r = t => hoveredItem===t?3:t.isGhost?-1:t.track.is_seed?1:0;
                 return r(a)-r(b);
             });
         }
 
-        if (hoveredItem) {
+        if (hoveredItem && !hoveredItem.isGhost) {
             const k = hoveredItem.track.track_key;
             const cur = hoverScales.get(k) || 1;
             hoverScales.set(k, cur + (1.3 - cur) * 0.13);
@@ -393,7 +507,7 @@ function renderMusicMap(canvas, tracks) {
             const ndx = (sx - cx) / (lw() * 0.48);
             const ndy = (sy - cy) / (lh() * 0.48);
             const pf = Math.max(0.3, 1 - Math.sqrt(ndx*ndx+ndy*ndy) * 0.58);
-            const isPlaying = playerIsPlaying && playerCurrentTrack && playerCurrentTrack.track_key === track.track_key;
+            const isPlaying = !item.isGhost && playerIsPlaying && playerCurrentTrack && playerCurrentTrack.track_key === track.track_key;
             const pulse = isPlaying ? (1 + 0.07 * Math.sin(Date.now() / 280)) : 1;
             const size = COVER * cam.scale * hs * pf * pulse;
             const half = size / 2;
@@ -403,6 +517,19 @@ function renderMusicMap(canvas, tracks) {
             if (sx+half < 0 || sx-half > lw() || sy+half < 0 || sy-half > lh()) continue;
 
             const r = size * 0.12;
+
+            // ── ghost 로딩 셀 렌더 ──
+            if (item.isGhost) {
+                const shimmer = 0.45 + 0.18 * Math.sin(Date.now() / 600 + item.track.loadingPhase * Math.PI * 2);
+                ctx.save();
+                ctx.translate(sx, sy);
+                ctx.beginPath(); roundRect(ctx, -half, -half, size, size, r); ctx.clip();
+                ctx.fillStyle = `rgba(60,60,70,${shimmer})`;
+                ctx.fillRect(-half, -half, size, size);
+                ctx.restore();
+                continue;
+            }
+
             const img = images[track.track_key];
             const isHov = hoveredItem === item;
             const isSeed = track.is_seed;
@@ -574,7 +701,7 @@ function renderMusicMap(canvas, tracks) {
         if (isDragging) { hoveredItem=null; newWrap.style.cursor='grabbing'; if (mapTooltip) mapTooltip.style.display='none'; _updateHoverOverlay(null); return; }
         const item=hitTest(e.clientX,e.clientY);
         hoveredItem=item;
-        _updateHoverOverlay(item);
+        _updateHoverOverlay(item && !item.isGhost ? item : null);
         newWrap.style.cursor=item?'pointer':'grab';
         if (mapTooltip) {
             if (item && !item.track.is_seed) {
@@ -606,12 +733,14 @@ function renderMusicMap(canvas, tracks) {
         if (!moved) {
             velocity={x:0,y:0};
             const item=hitTest(e.clientX,e.clientY);
-            if (item) {
+            if (item && !item.isGhost) {
                 if (playerCurrentTrack && playerCurrentTrack.track_key === item.track.track_key) {
                     playerTogglePlayPause();
                 } else {
+                    // 카메라 중앙 이동 + 주변 추천 확장
                     cam.tx = lw()/2 - item.px*cam.scale;
                     cam.ty = lh()/2 - item.py*cam.scale;
+                    _expandWithRecommend(item);
                 }
             }
             selectedItem = null;
