@@ -317,11 +317,13 @@ function renderMusicMap(canvas, tracks) {
 
     async function _expandWithRecommend(item) {
         const track = item.track;
+        console.log('[expand] start', track.track_key, 'col='+item.col, 'row='+item.row, 'alreadyLoading='+loadingSeeds.has(track.track_key));
         if (loadingSeeds.has(track.track_key)) return;
         loadingSeeds.add(track.track_key);
 
         const EXPAND = 20;
         const emptyCells = _spiralCells(item.col, item.row, EXPAND);
+        console.log('[expand] emptyCells='+emptyCells.length, 'occupiedCells='+occupiedCells.size);
         if (emptyCells.length === 0) { loadingSeeds.delete(track.track_key); return; }
 
         // 1. ghost 로딩 아이템 추가
@@ -348,11 +350,13 @@ function renderMusicMap(canvas, tracks) {
                 headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                 body: JSON.stringify({ track_key: track.track_key, num_recommendations: EXPAND }),
             });
+            console.log('[expand] API status='+res.status);
             if (res.ok) {
                 const data = await res.json();
                 recTracks = (data.recommendations || []).slice(0, EXPAND);
-            }
-        } catch(e) { console.warn('recommend expand failed:', e); }
+                console.log('[expand] got recs='+recTracks.length);
+            } else { console.warn('[expand] API error', await res.text()); }
+        } catch(e) { console.warn('[expand] fetch failed:', e); }
 
         if (destroyed) return;
 
