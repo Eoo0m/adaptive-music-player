@@ -201,6 +201,7 @@ async function showMusicMap() {
 }
 
 function renderMusicMap(canvas, tracks) {
+    console.log('[map] renderMusicMap called, canvas=', canvas?.id, 'tracks=', tracks?.length);
     if (_mapLoopDestroy) { _mapLoopDestroy(); _mapLoopDestroy = null; }
 
     const COVER = 140, GAP = 50, LABEL_H = 42, STEP = COVER + GAP;
@@ -744,13 +745,14 @@ function renderMusicMap(canvas, tracks) {
     });
     canvas.addEventListener('mouseleave', () => { mousePos={x:-1,y:-1}; hoveredItem=null; if (mapTooltip) mapTooltip.style.display='none'; _updateHoverOverlay(null); });
     let clickDownItem = null;
-    canvas.addEventListener('mousedown', e => {
+    canvas.onmousedown = e => {
         isDragging=true; dragStart={x:e.clientX,y:e.clientY}; camStart={x:cam.tx,y:cam.ty};
         lastDragPos={x:e.clientX,y:e.clientY}; velocity={x:0,y:0};
         canvas.style.cursor='grabbing';
         selectedItem=null;
         clickDownItem = hitTest(e.clientX, e.clientY);
-    });
+        console.log('[map] mousedown', e.clientX, e.clientY, clickDownItem?.track?.title);
+    };
     window.addEventListener('mouseup', e => {
         if (!isDragging) return;
         const dx=Math.abs(e.clientX-dragStart.x), dy=Math.abs(e.clientY-dragStart.y);
