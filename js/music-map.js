@@ -501,9 +501,7 @@ function renderMusicMap(canvas, tracks) {
             const ndx = (sx - cx) / (lw() * 0.48);
             const ndy = (sy - cy) / (lh() * 0.48);
             const pf = Math.max(0.3, 1 - Math.sqrt(ndx*ndx+ndy*ndy) * 0.58);
-            const isPlaying = !item.isGhost && playerIsPlaying && playerCurrentTrack && playerCurrentTrack.track_key === track.track_key;
-            const pulse = isPlaying ? (1 + 0.07 * Math.sin(Date.now() / 280)) : 1;
-            const size = COVER * cam.scale * pf * pulse;
+            const size = COVER * cam.scale * pf;
             const half = size / 2;
 
             item.screenX = sx; item.screenY = sy; item.screenHalf = half;
@@ -555,26 +553,10 @@ function renderMusicMap(canvas, tracks) {
                 ctx.restore();
             }
 
-            if (isPlaying) {
-                ctx.save(); ctx.translate(sx, sy);
-                ctx.beginPath(); roundRect(ctx, -half, -half, size, size, r); ctx.clip();
-                ctx.fillStyle = 'rgba(0,0,0,0.42)';
-                ctx.fillRect(-half, -half, size, size);
-                const bw = size * 0.1;
-                const bh = size * 0.35;
-                const bx = size * 0.055;
-                const br = bw * 0.45;
-                ctx.fillStyle = 'rgba(255,255,255,0.95)';
-                roundRect(ctx, -bx - bw, -bh/2, bw, bh, br); ctx.fill();
-                roundRect(ctx,  bx,      -bh/2, bw, bh, br); ctx.fill();
-                ctx.restore();
-            }
-
-            if (!isSeed && (isPlaying || isFav || isHov)) {
+            if (!isSeed && (isFav || isHov)) {
                 ctx.save(); ctx.translate(sx,sy);
                 ctx.beginPath(); roundRect(ctx,-half,-half,size,size,r);
-                if (isPlaying) { ctx.strokeStyle='#4fc3f7'; ctx.lineWidth=Math.max(3,size*.07); ctx.shadowColor='#4fc3f7'; ctx.shadowBlur=size*(0.5 + 0.3 * Math.sin(Date.now() / 280)); }
-                else if (isFav) { ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=Math.max(3,size*.065); ctx.shadowColor='rgba(255,255,255,.4)'; ctx.shadowBlur=isHov?size*.4:size*.2; }
+                if (isFav) { ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=Math.max(3,size*.065); ctx.shadowColor='rgba(255,255,255,.4)'; ctx.shadowBlur=isHov?size*.4:size*.2; }
                 else if (isBridge) { ctx.strokeStyle='#4a9eff'; ctx.lineWidth=Math.max(2,size*.04); ctx.shadowColor='#4a9eff'; ctx.shadowBlur=isHov?size*.45:size*.2; }
                 else { ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=Math.max(1.5,size*.03); ctx.shadowColor='rgba(255,255,255,.35)'; ctx.shadowBlur=size*.25; }
                 ctx.stroke(); ctx.restore();
@@ -660,17 +642,11 @@ function renderMusicMap(canvas, tracks) {
         const playSize = Math.max(20, size * 0.28);
         const playCx = sx + half - playSize * 0.6;
         const playCy = sy - half + playSize * 0.6;
-        const isCurrentlyPlaying = playerIsPlaying && playerCurrentTrack && playerCurrentTrack.track_key === item.track.track_key;
-
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,0.55)';
         ctx.beginPath(); ctx.arc(playCx, playCy, playSize * 0.5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fff';
-        if (isCurrentlyPlaying) {
-            const bw = playSize * 0.1, bh = playSize * 0.32;
-            ctx.fillRect(playCx - bw * 1.5, playCy - bh / 2, bw, bh);
-            ctx.fillRect(playCx + bw * 0.5, playCy - bh / 2, bw, bh);
-        } else {
+        {
             const ts = playSize * 0.22;
             ctx.beginPath();
             ctx.moveTo(playCx - ts * 0.5, playCy - ts);
