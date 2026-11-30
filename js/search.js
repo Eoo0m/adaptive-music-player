@@ -482,6 +482,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 150);
     });
 
+    // 외부 클릭 시 드롭다운 닫기 (blur가 발생 안 하는 경우 보완)
+    document.addEventListener('mousedown', e => {
+        const searchInterface = document.querySelector('.search-interface');
+        if (searchInterface && !searchInterface.contains(e.target)) {
+            _hideAutocomplete();
+            _hideRecentChips();
+            input.blur();
+        }
+    });
+    document.addEventListener('touchstart', e => {
+        const searchInterface = document.querySelector('.search-interface');
+        if (searchInterface && !searchInterface.contains(e.target)) {
+            _hideAutocomplete();
+            _hideRecentChips();
+            input.blur();
+        }
+    }, { passive: true });
+
     _showSearchHome();
     loadRecentSearchesFromServer();
 });
