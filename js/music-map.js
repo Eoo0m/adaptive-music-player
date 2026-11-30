@@ -570,7 +570,7 @@ function renderMusicMap(canvas, tracks) {
                 ctx.restore();
             }
 
-            if (isPlaying || isFav || isHov) {
+            if (!isSeed && (isPlaying || isFav || isHov)) {
                 ctx.save(); ctx.translate(sx,sy);
                 ctx.beginPath(); roundRect(ctx,-half,-half,size,size,r);
                 if (isPlaying) { ctx.strokeStyle='#4fc3f7'; ctx.lineWidth=Math.max(3,size*.07); ctx.shadowColor='#4fc3f7'; ctx.shadowBlur=size*(0.5 + 0.3 * Math.sin(Date.now() / 280)); }
