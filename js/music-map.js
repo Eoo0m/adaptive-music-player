@@ -646,7 +646,7 @@ function renderMusicMap(canvas, tracks) {
         ctx.scale(hs, hs);
         const heartPath = new Path2D('M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z');
         if (isFav) {
-            ctx.fillStyle = '#ff4b6e';
+            ctx.fillStyle = '#fff';
             ctx.fill(heartPath);
         } else {
             ctx.strokeStyle = 'rgba(255,255,255,0.9)';
@@ -665,15 +665,12 @@ function renderMusicMap(canvas, tracks) {
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,0.55)';
         ctx.beginPath(); ctx.arc(playCx, playCy, playSize * 0.5, 0, Math.PI * 2); ctx.fill();
-        // play/pause 아이콘
-        ctx.fillStyle = '#32d66b';
+        ctx.fillStyle = '#fff';
         if (isCurrentlyPlaying) {
-            // pause: 두 직사각형
             const bw = playSize * 0.1, bh = playSize * 0.32;
             ctx.fillRect(playCx - bw * 1.5, playCy - bh / 2, bw, bh);
             ctx.fillRect(playCx + bw * 0.5, playCy - bh / 2, bw, bh);
         } else {
-            // play: 삼각형
             const ts = playSize * 0.22;
             ctx.beginPath();
             ctx.moveTo(playCx - ts * 0.5, playCy - ts);
