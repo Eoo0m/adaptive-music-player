@@ -753,8 +753,10 @@ function renderMusicMap(canvas, tracks) {
     });
     window.addEventListener('mouseup', e => {
         if (!isDragging) return;
-        const moved=Math.abs(e.clientX-dragStart.x)>4||Math.abs(e.clientY-dragStart.y)>4;
+        const dx=Math.abs(e.clientX-dragStart.x), dy=Math.abs(e.clientY-dragStart.y);
+        const moved=dx>8||dy>8;
         isDragging=false; canvas.style.cursor='grab';
+        console.log('[map] mouseup dx='+dx.toFixed(1)+' dy='+dy.toFixed(1)+' moved='+moved+' item='+clickDownItem?.track?.title);
         if (!moved) {
             velocity={x:0,y:0};
             const item = clickDownItem;
