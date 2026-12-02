@@ -13,20 +13,19 @@
 <body>
     <!-- 로그인 선택 화면 -->
     <div class="login-screen" id="loginScreen">
-        <svg class="login-logo" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true">
-          <g fill="white">
-            <!-- 왼쪽 위 뼈: (28,10) → (46,32), 45도 기울기 -->
-            <circle cx="28" cy="10" r="9"/>
-            <circle cx="46" cy="32" r="9"/>
-            <line x1="28" y1="10" x2="46" y2="32" stroke="white" stroke-width="11" stroke-linecap="round"/>
-            <!-- 오른쪽 위 뼈: (72,10) → (54,32), -45도 기울기 -->
-            <circle cx="72" cy="10" r="9"/>
-            <circle cx="54" cy="32" r="9"/>
-            <line x1="72" y1="10" x2="54" y2="32" stroke="white" stroke-width="11" stroke-linecap="round"/>
-            <!-- 아래 뼈: 수평 (28,82) → (72,82) -->
-            <circle cx="28" cy="82" r="9"/>
-            <circle cx="72" cy="82" r="9"/>
-            <line x1="28" y1="82" x2="72" y2="82" stroke="white" stroke-width="11" stroke-linecap="round"/>
+        <svg class="login-logo" viewBox="0 0 554 546" width="100" height="100" aria-hidden="true">
+          <defs>
+            <linearGradient id="surface" x1="0" y1="0" x2="0.8" y2="1" gradientUnits="objectBoundingBox">
+              <stop offset="0" stop-color="#ffffff"/>
+              <stop offset="0.55" stop-color="#f5f5f5"/>
+              <stop offset="1" stop-color="#dedede"/>
+            </linearGradient>
+            <path id="arm" d="M 223,78.5 C 245,78.5 260,95 260,115.5 C 260,129 253,140 242,150 C 210,182 174,216 153,263 C 138,296 132,329 123,361 C 118,380 104,391 86,391 C 66,391 50.5,375 50.5,355 C 50.5,344 55,334 64,325 C 95,292 127,263 146,226 C 165,191 175,151 184,111 C 189,91 204,78.5 223,78.5 Z"/>
+          </defs>
+          <g fill="url(#surface)">
+            <use href="#arm"/>
+            <use href="#arm" transform="translate(546.5 0) scale(-1 1)"/>
+            <path d="M 137,405.5 C 151,405.5 213,432.8 273,433 C 333,433 394,405.5 408,405.5 C 429,405.5 445,422 445,443 C 445,464 429,481 408,481 C 392,481 330,453 273,453 C 216,453 154,481 137,481 C 116,481 99.5,464 99.5,443 C 99.5,422 116,405.5 137,405.5 Z"/>
           </g>
         </svg>
         <h1 class="login-title">Caro</h1>
@@ -44,14 +43,19 @@
     <!-- 좌측 고정 사이드바 (모바일에서 하단 탭바로 전환) -->
     <aside class="sidebar hidden" id="sideBar">
         <button class="sidebar-logo" onclick="switchTab('search')" title="Caro">
-            <svg viewBox="0 0 100 100" width="36" height="36" aria-hidden="true">
-              <g fill="white">
-                <circle cx="28" cy="10" r="9"/><circle cx="46" cy="32" r="9"/>
-                <line x1="28" y1="10" x2="46" y2="32" stroke="white" stroke-width="11" stroke-linecap="round"/>
-                <circle cx="72" cy="10" r="9"/><circle cx="54" cy="32" r="9"/>
-                <line x1="72" y1="10" x2="54" y2="32" stroke="white" stroke-width="11" stroke-linecap="round"/>
-                <circle cx="28" cy="82" r="9"/><circle cx="72" cy="82" r="9"/>
-                <line x1="28" y1="82" x2="72" y2="82" stroke="white" stroke-width="11" stroke-linecap="round"/>
+            <svg viewBox="0 0 554 546" width="36" height="36" aria-hidden="true">
+              <defs>
+                <linearGradient id="surface2" x1="0" y1="0" x2="0.8" y2="1" gradientUnits="objectBoundingBox">
+                  <stop offset="0" stop-color="#ffffff"/>
+                  <stop offset="0.55" stop-color="#f5f5f5"/>
+                  <stop offset="1" stop-color="#dedede"/>
+                </linearGradient>
+                <path id="arm2" d="M 223,78.5 C 245,78.5 260,95 260,115.5 C 260,129 253,140 242,150 C 210,182 174,216 153,263 C 138,296 132,329 123,361 C 118,380 104,391 86,391 C 66,391 50.5,375 50.5,355 C 50.5,344 55,334 64,325 C 95,292 127,263 146,226 C 165,191 175,151 184,111 C 189,91 204,78.5 223,78.5 Z"/>
+              </defs>
+              <g fill="url(#surface2)">
+                <use href="#arm2"/>
+                <use href="#arm2" transform="translate(546.5 0) scale(-1 1)"/>
+                <path d="M 137,405.5 C 151,405.5 213,432.8 273,433 C 333,433 394,405.5 408,405.5 C 429,405.5 445,422 445,443 C 445,464 429,481 408,481 C 392,481 330,453 273,453 C 216,453 154,481 137,481 C 116,481 99.5,464 99.5,443 C 99.5,422 116,405.5 137,405.5 Z"/>
               </g>
             </svg>
         </button>
