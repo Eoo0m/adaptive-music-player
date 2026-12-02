@@ -2780,6 +2780,23 @@ body > .loading-indicator {
     color: var(--color-text-tertiary);
     margin-top: 4px;
 }
+.track-detail-action-btn {
+    background: var(--color-surface-3);
+    border: none;
+    border-radius: var(--radius-lg);
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+    flex-shrink: 0;
+}
+.track-detail-action-btn:hover {
+    background: var(--color-surface-4);
+    color: var(--color-white);
+}
+.track-detail-action-btn.favorited { color: var(--color-white); }
+
 .track-detail-similar-label {
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-semibold);
