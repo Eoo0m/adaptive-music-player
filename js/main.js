@@ -1,13 +1,13 @@
 // ===== Logo Animation Replay =====
 function _replayLogoAnim(btn) {
-    const els = btn.querySelectorAll('.sl-arm1, .sl-arm2, .sl-bar');
+    const classes = ['sl-arm1', 'sl-arm2', 'sl-bar'];
     const delays = [0.1, 0.35, 0.6];
-    els.forEach((el, i) => {
-        el.style.animation = 'none';
-        el.style.opacity = '0';
-        // reflow 강제
-        void el.offsetWidth;
-        el.style.animation = `logoOpIn 0.45s ease-out ${delays[i]}s both`;
+    classes.forEach((cls, i) => {
+        const el = btn.querySelector('.' + cls);
+        if (!el) return;
+        el.classList.remove(cls);
+        void el.offsetWidth; // reflow 강제
+        el.classList.add(cls);
     });
 }
 
