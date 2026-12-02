@@ -5,9 +5,8 @@ function _replayLogoAnim(btn) {
     classes.forEach((cls, i) => {
         const el = btn.querySelector('.' + cls);
         if (!el) return;
-        el.classList.remove(cls);
-        void el.offsetWidth; // reflow 강제
-        el.classList.add(cls);
+        const clone = el.cloneNode(true);
+        el.parentNode.replaceChild(clone, el);
     });
 }
 
