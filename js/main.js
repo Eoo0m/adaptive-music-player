@@ -246,7 +246,7 @@ function createTrackCard(track, isCurrent, singleAction, options = {}) {
     imgWrapper.className = 'album-cover-wrapper';
 
     const dotsBtn = document.createElement('button');
-    dotsBtn.className = 'track-dots-btn';
+    dotsBtn.className = 'cover-action-btn track-dots-btn';
     dotsBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>`;
     dotsBtn.onclick = (e) => {
         e.stopPropagation();
@@ -257,7 +257,7 @@ function createTrackCard(track, isCurrent, singleAction, options = {}) {
     const svgEmpty  = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
 
     const heartBtn = document.createElement('button');
-    heartBtn.className = 'heart-btn';
+    heartBtn.className = 'cover-action-btn heart-btn';
     const isFavNow = !!(lastFavorites || []).find(f => f.track_key === track.track_key);
     if (isFavNow) { heartBtn.classList.add('favorited'); heartBtn.innerHTML = svgFilled; }
     else { heartBtn.innerHTML = svgEmpty; }
