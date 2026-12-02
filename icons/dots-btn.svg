@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
+  <!-- 반투명 원형 배경 -->
+  <circle cx="22" cy="22" r="22" fill="rgba(100,100,100,0.55)"/>
+  <!-- 세로 점 3개 (흰색) -->
+  <circle cx="22" cy="15" r="1.8" fill="white"/>
+  <circle cx="22" cy="22" r="1.8" fill="white"/>
+  <circle cx="22" cy="29" r="1.8" fill="white"/>
+</svg>

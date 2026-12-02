@@ -208,7 +208,7 @@ function _makeRecentSection(title, tracks, onClickTrack) {
         artist.textContent = t.artist || '';
         const dotsBtn = document.createElement('button');
         dotsBtn.className = 'fav-dots-btn';
-        dotsBtn.innerHTML = '<span></span><span></span><span></span>';
+        dotsBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>`;
         dotsBtn.onclick = (e) => { e.stopPropagation(); _openTrackMenu(e, t, dotsBtn, {}); };
         item.appendChild(img); item.appendChild(dotsBtn); item.appendChild(name); item.appendChild(artist);
         grid.appendChild(item);
