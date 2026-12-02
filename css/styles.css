@@ -42,6 +42,12 @@ body {
 .login-logo {
     margin-bottom: 16px
 }
+.login-logo .logo-arm1,
+.login-logo .logo-arm2,
+.login-logo .logo-bar {
+    transform-box: fill-box;
+    transform-origin: center;
+}
 
 .login-title {
     font-size: 42px;
