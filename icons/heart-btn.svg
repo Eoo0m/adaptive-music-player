@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
+  <!-- 반투명 원형 배경 -->
+  <circle cx="22" cy="22" r="22" fill="rgba(100,100,100,0.55)"/>
+  <!-- 하트 아이콘 (흰색, stroke-only) -->
+  <path d="M31.84 14.61a5.5 5.5 0 0 0-7.78 0L22 16.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L22 31.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+        fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
