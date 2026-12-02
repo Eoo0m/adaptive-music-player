@@ -1,0 +1,177 @@
+/* ============================================================
+   Caro Design Tokens
+   Brand: Organic Minimalism · Interface: Editorial Minimalism
+   ============================================================ */
+
+:root {
+
+  /* ── Color: Base ── */
+  --color-bg:          #000000;
+  --color-bg-deep:     #07080f;
+  --color-bg-dark:     #0a0a0f;
+  --color-white:       #ffffff;
+  --color-black:       #000000;
+
+  /* ── Color: Surface (glassmorphism layers) ── */
+  --color-surface-1:   rgba(255, 255, 255, 0.04);
+  --color-surface-2:   rgba(255, 255, 255, 0.06);
+  --color-surface-3:   rgba(255, 255, 255, 0.08);
+  --color-surface-4:   rgba(255, 255, 255, 0.10);
+  --color-surface-5:   rgba(255, 255, 255, 0.15);
+
+  /* ── Color: Border ── */
+  --color-border-subtle:  rgba(255, 255, 255, 0.06);
+  --color-border-default: rgba(255, 255, 255, 0.10);
+  --color-border-strong:  rgba(255, 255, 255, 0.20);
+
+  /* ── Color: Text ── */
+  --color-text-primary:   rgba(255, 255, 255, 1.00);
+  --color-text-secondary: rgba(255, 255, 255, 0.55);
+  --color-text-tertiary:  rgba(255, 255, 255, 0.35);
+  --color-text-disabled:  rgba(255, 255, 255, 0.25);
+
+  /* ── Color: Overlay (scrim) ── */
+  --color-overlay-light:  rgba(0, 0, 0, 0.45);
+  --color-overlay-mid:    rgba(0, 0, 0, 0.65);
+  --color-overlay-heavy:  rgba(0, 0, 0, 0.80);
+
+  /* ── Color: Accent (브랜드 그린) ── */
+  --color-accent:         #1db954;
+  --color-accent-hover:   #1ed760;
+  --color-accent-subtle:  rgba(29, 185, 84, 0.12);
+  --color-accent-mid:     rgba(29, 185, 84, 0.30);
+  --color-accent-glow:    rgba(29, 185, 84, 0.45);
+
+  /* ── Color: Semantic ── */
+  --color-error:        #ff6b6b;
+  --color-error-subtle: rgba(255, 60, 60, 0.15);
+  --color-info:         #4caff7;
+  --color-info-hover:   #3a9de6;
+
+  /* ── Color: Album button overlay ── */
+  --color-btn-overlay:       rgba(100, 100, 100, 0.55);
+  --color-btn-overlay-hover: rgba(120, 120, 120, 0.70);
+
+  /* ─────────────────────────────────────────────────────── */
+
+  /* ── Typography ── */
+  --font-family:      -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --font-size-2xs:    9px;
+  --font-size-xs:     10px;
+  --font-size-sm:     11px;
+  --font-size-base:   12px;
+  --font-size-md:     13px;
+  --font-size-lg:     14px;
+  --font-size-xl:     15px;
+  --font-size-2xl:    16px;
+  --font-size-3xl:    17px;
+  --font-size-4xl:    28px;
+  --font-size-hero:   42px;
+
+  --font-weight-normal:   400;
+  --font-weight-medium:   500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:     700;
+  --font-weight-heavy:    800;
+
+  --line-height-tight:  1.15;
+  --line-height-base:   1.4;
+  --line-height-loose:  1.75;
+
+  --letter-spacing-tight: -0.02em;
+  --letter-spacing-base:  -0.01em;
+  --letter-spacing-wide:  0.05em;
+  --letter-spacing-wider: 0.08em;
+
+  /* ─────────────────────────────────────────────────────── */
+
+  /* ── Spacing ── */
+  --space-1:   2px;
+  --space-2:   4px;
+  --space-3:   6px;
+  --space-4:   8px;
+  --space-5:   10px;
+  --space-6:   12px;
+  --space-7:   14px;
+  --space-8:   16px;
+  --space-9:   20px;
+  --space-10:  24px;
+  --space-11:  32px;
+  --space-12:  40px;
+  --space-13:  48px;
+
+  /* ── Border Radius ── */
+  --radius-sm:   6px;
+  --radius-md:   8px;
+  --radius-lg:   10px;
+  --radius-xl:   12px;
+  --radius-2xl:  14px;
+  --radius-3xl:  16px;
+  --radius-4xl:  20px;
+  --radius-5xl:  24px;
+  --radius-pill: 50px;
+  --radius-full: 50%;
+
+  /* ── Icon ── */
+  --icon-xs:   14px;
+  --icon-sm:   16px;
+  --icon-md:   18px;
+  --icon-lg:   22px;
+  --icon-xl:   28px;
+
+  --stroke-thin:   1.5px;
+  --stroke-base:   2px;
+  --stroke-thick:  2.5px;
+
+  /* ── Sizing ── */
+  --size-sidebar-w:   72px;
+  --size-player-r:    110px;
+  --size-cover-xs:    34px;
+  --size-cover-sm:    44px;
+  --size-cover-md:    72px;
+  --size-cover-lg:    80px;
+  --size-cover-xl:    100px;
+  --size-btn-icon:    36px;
+  --size-btn-sm:      28px;
+
+  /* ─────────────────────────────────────────────────────── */
+
+  /* ── Z-index ── */
+  --z-base:        1;
+  --z-dropdown:    100;
+  --z-panel:       200;
+  --z-search:      250;
+  --z-map-btn:     400;
+  --z-nav:         500;
+  --z-fpb:         600;
+  --z-modal:       700;
+  --z-top:         1000;
+
+  /* ── Blur ── */
+  --blur-sm:   4px;
+  --blur-md:   10px;
+  --blur-lg:   20px;
+  --blur-xl:   28px;
+  --blur-2xl:  32px;
+
+  /* ─────────────────────────────────────────────────────── */
+
+  /* ── Transition ── */
+  --ease-out:    cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-bump:   cubic-bezier(0.36, 0.07, 0.19, 0.97);
+
+  --duration-fast:   0.15s;
+  --duration-base:   0.20s;
+  --duration-slow:   0.30s;
+  --duration-enter:  0.25s;
+
+  /* ── Transition presets ── */
+  --transition-fast:   var(--duration-fast) ease;
+  --transition-base:   var(--duration-base) ease;
+  --transition-slow:   var(--duration-slow) ease;
+  --transition-color:  color var(--duration-fast) ease, background var(--duration-fast) ease;
+  --transition-reveal: opacity var(--duration-base) ease, transform var(--duration-base) ease;
+
+}
