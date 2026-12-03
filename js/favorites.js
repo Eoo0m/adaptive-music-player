@@ -176,6 +176,11 @@ function _makeHScrollSection(title, tracks, onClickTrack, rows = 1) {
     return section;
 }
 
+// 모바일(≤768px)에서는 한 줄에 커버 5개만 표시
+function _favRowSize() {
+    return window.matchMedia('(max-width: 768px)').matches ? 5 : 9;
+}
+
 function _makeRecentSection(title, tracks, onClickTrack) {
     const section = document.createElement('div');
     section.className = 'fav-section';
@@ -243,7 +248,7 @@ function _makeFavTrackItem(t, onClickTrack, extraMenuItems = []) {
 }
 
 function _makeFavPagedSection(title, tracks, onClickTrack) {
-    const PAGE_SIZE = 9;
+    const PAGE_SIZE = _favRowSize();
     const section = document.createElement('div');
     section.className = 'fav-section';
 
@@ -462,7 +467,7 @@ function _makePlSection(savedPlaylists) {
             apple_music_id: t.apple_music_id,
         }));
 
-        const PAGE_SIZE = 9;
+        const PAGE_SIZE = _favRowSize();
 
         const row = document.createElement('div');
         row.style.cssText = 'width:100%;border-radius:14px;border:1px solid rgba(255,255,255,.08);margin-bottom:10px;overflow:hidden;transition:border-color .25s;';
@@ -733,7 +738,7 @@ function renderFavorites(favorites, savedPlaylists = [], recentTracks = []) {
         openTrackOnYouTube(track);
     };
 
-    container.appendChild(_makeRecentSection('최근 재생', recentTracks.slice(0, 9), onClickTrack));
+    container.appendChild(_makeRecentSection('최근 재생', recentTracks.slice(0, _favRowSize()), onClickTrack));
     container.appendChild(_makeFavPagedSection('저장된 곡', favorites.map(f => ({ ...f, title: f.title || f.track_name })), onClickTrack));
     container.appendChild(_makePlSection(savedPlaylists));
     container.appendChild(_makeCommentsSection());
