@@ -622,7 +622,7 @@ function _makePlSection(savedPlaylists) {
             // 마지막 페이지에만 + 아이템 추가
             if (page === totalPages - 1 || totalPages === 0) {
                 const addItem = document.createElement('div');
-                addItem.className = 'fav-hscroll-item';
+                addItem.className = 'fav-hscroll-item pl-add-item';
                 addItem.style.cursor = 'pointer';
                 addItem.title = '곡 추가';
                 addItem.onclick = (e) => { e.stopPropagation(); openPlaylistBuilderPanel(pl); };

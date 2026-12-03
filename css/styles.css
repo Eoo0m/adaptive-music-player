@@ -4142,3 +4142,11 @@ body > .loading-indicator {
         flex-wrap: wrap;
     }
 }
+
+/* 모바일: 플레이리스트 빌더 진입 버튼 숨김 (새 플리 +, 곡 추가 +) */
+@media (max-width: 768px) {
+    .pl-create-btn,
+    .pl-add-item {
+        display: none !important;
+    }
+}
