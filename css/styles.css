@@ -4150,3 +4150,29 @@ body > .loading-indicator {
         display: none !important;
     }
 }
+
+/* ===== 버튼 스타일 통일: 초록 → 흰 배경 + 얇은 검정 글씨 ===== */
+.map-intro-start-btn,
+.playlist-builder-start-btn,
+.playlist-builder-save-btn,
+.search-button {
+    background: var(--color-white);
+    color: var(--color-black);
+    font-weight: 400;
+    box-shadow: none;
+}
+.map-intro-start-btn:hover,
+.playlist-builder-start-btn:hover,
+.playlist-builder-save-btn:hover,
+.search-button:hover {
+    background: #e8e8e8;
+    color: var(--color-black);
+    box-shadow: none;
+}
+.search-button:active {
+    box-shadow: none;
+}
+.playlist-builder-save-btn:disabled {
+    background: rgba(255, 255, 255, 0.35);
+    color: rgba(0, 0, 0, 0.6);
+}
