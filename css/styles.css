@@ -4125,3 +4125,20 @@ body > .loading-indicator {
     flex-shrink: 0;
     margin-left: 4px;
 }
+
+/* 모바일: 플레이리스트 빌더 숨김 */
+@media (max-width: 768px) {
+    #playlistBuilderSection {
+        display: none !important;
+    }
+}
+
+/* 모바일: 최근 재생 / 저장된 곡 커버 한 줄 5개 */
+@media (max-width: 768px) {
+    .fav-hscroll-recent {
+        grid-template-columns: repeat(5, 1fr);
+    }
+    .fav-pagination {
+        flex-wrap: wrap;
+    }
+}
