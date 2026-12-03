@@ -605,7 +605,7 @@ async function fpbSave(btn) {
         });
         if (!res.ok) throw new Error('save failed');
         btn.textContent = '저장됨 ♥';
-        btn.style.background = 'rgba(29,185,84,0.3)';
+        btn.style.background = 'rgba(255,255,255,0.7)';
         setTimeout(() => fpbClose(), 1200);
         lastSavedPlaylists = [];
     } catch (e) {
