@@ -175,3 +175,7 @@
   --transition-reveal: opacity var(--duration-base) ease, transform var(--duration-base) ease;
 
 }
+
+:root {
+  --font-weight-light:    300;
+}

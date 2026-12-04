@@ -4177,3 +4177,17 @@ body > .loading-indicator {
     background: rgba(255, 255, 255, 0.35);
     color: rgba(0, 0, 0, 0.6);
 }
+
+/* ===== 안내 문구는 얇게 (light 300) — 트랙/앨범/키워드 정보는 제외 ===== */
+.search-section-label,
+.search-home-label,
+.search-guide-text,
+.guide-text,
+.track-detail-similar-label,
+.home-feed-card-title,
+.fav-section-empty,
+.favorites-empty,
+.fav-cluster-toggle-label,
+.fav-cluster-label {
+    font-weight: var(--font-weight-light, 300);
+}
