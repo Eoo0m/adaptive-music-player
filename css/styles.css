@@ -4178,7 +4178,7 @@ body > .loading-indicator {
     color: rgba(0, 0, 0, 0.6);
 }
 
-/* ===== 안내 문구는 얇게 (light 300) — 트랙/앨범/키워드 정보는 제외 ===== */
+/* ===== 안내 문구는 Pretendard (굵기는 각 클래스 원래 값) — 트랙/앨범/키워드 정보는 제외 ===== */
 .search-section-label,
 .search-home-label,
 .search-guide-text,
@@ -4190,6 +4190,5 @@ body > .loading-indicator {
 .fav-cluster-toggle-label,
 .fav-cluster-label {
     font-family: "Pretendard Variable", Pretendard, var(--font-family);
-    font-weight: var(--font-weight-light, 300);
     letter-spacing: -0.02em;
 }
