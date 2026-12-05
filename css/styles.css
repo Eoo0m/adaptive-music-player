@@ -3069,14 +3069,28 @@ body > .loading-indicator {
         right: 12px !important;
         bottom: 80px !important;
         border-radius: 16px !important;
+        padding: 10px 14px !important;
+        gap: 0 !important;
     }
-    .ct-cover-item, .ct-add-more-btn {
+    /* 모바일: + 버튼, 이름 입력, track count 숨김 */
+    #ctTray .ct-add-more-btn,
+    #ctTray .ct-name-input,
+    #ctTray .ct-count-label { display: none !important; }
+
+    /* 모바일: 커버 겹치게 */
+    #ctTray .ct-covers { gap: 0 !important; }
+    #ctTray .ct-cover-item {
         width: 40px !important;
         height: 40px !important;
+        margin-left: -10px !important;
+        border: 2px solid rgba(255,255,255,0.15) !important;
+        box-shadow: -2px 0 6px rgba(0,0,0,0.3) !important;
     }
+    #ctTray .ct-cover-item:first-child { margin-left: 0 !important; }
+    #ctTray .ct-left { flex: 1; }
     .ct-create-btn {
         font-size: 13px !important;
-        padding: 8px 14px !important;
+        padding: 8px 16px !important;
     }
 
     #searchHome {
