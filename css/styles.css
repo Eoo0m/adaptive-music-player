@@ -2260,7 +2260,7 @@ body {
 /* 검색 홈/결과 영역 — 검색창 아래 전체 화면 */
 #searchBody {
     position: fixed !important;
-    top: 64px !important;
+    top: 100px !important;
     left: var(--size-sidebar-w) !important;
     right: var(--size-player-r) !important;
     bottom: 0 !important;
@@ -3064,6 +3064,12 @@ body > .loading-indicator {
         overflow-y: auto !important;
     }
 
+    #ctTray {
+        left: 12px !important;
+        right: 12px !important;
+        top: 54px !important;
+    }
+
     #searchHome {
         padding: 24px 12px 320px !important;
     }
@@ -3135,6 +3141,112 @@ body > .loading-indicator {
     .map-search-bar {
         padding: 12px 12px 0;
     }
+}
+
+/* ===== Collection Tray ===== */
+#ctTray {
+    position: fixed;
+    top: 52px;
+    left: calc(var(--size-sidebar-w) + 40px);
+    right: calc(var(--size-player-r) + 40px);
+    z-index: 99; /* 검색창(100)보다 낮아서 자동완성에 가려짐 */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px 6px 12px;
+    background: rgba(18, 18, 26, 0.72);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-5xl);
+    backdrop-filter: blur(var(--blur-lg));
+    -webkit-backdrop-filter: blur(var(--blur-lg));
+    transition: opacity var(--duration-base) ease;
+}
+#ctTray.hidden { display: none !important; }
+
+.ct-covers {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+.ct-cover-item {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    flex-shrink: 0;
+    position: relative;
+    cursor: pointer;
+    animation: ctCoverPop 0.22s var(--ease-spring) forwards;
+}
+@keyframes ctCoverPop {
+    from { transform: scale(0); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+}
+.ct-cover-item img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.ct-cover-placeholder {
+    width: 100%; height: 100%;
+    background: var(--color-surface-3);
+}
+.ct-cover-item .ct-remove {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+    color: var(--color-white);
+    font-size: 10px;
+    border: none;
+    cursor: pointer;
+    width: 100%; height: 100%;
+    border-radius: 0;
+}
+.ct-cover-item:hover .ct-remove { opacity: 1; }
+
+.ct-name-input {
+    flex: 1;
+    min-width: 80px;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-family: var(--font-family);
+    padding: 0 4px;
+}
+.ct-name-input::placeholder { color: var(--color-text-tertiary); }
+
+.ct-save-btn {
+    flex-shrink: 0;
+    background: var(--color-white);
+    border: none;
+    border-radius: var(--radius-pill);
+    color: var(--color-bg-dark);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    padding: 5px 14px;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+.ct-save-btn:hover:not(:disabled) { background: #e8e8e8; }
+.ct-save-btn:disabled { background: var(--color-surface-3); color: var(--color-text-disabled); cursor: default; }
+
+/* + 버튼 (검색 카드 오른쪽, 항상 표시) */
+.ct-add-btn {
+    right: 6px;
+    bottom: 6px;
+    top: auto;
+    width: 28px; height: 28px;
+    opacity: 1 !important; /* 항상 표시 */
+}
+.ct-add-btn.in-tray {
+    background: var(--color-accent-subtle);
+    color: var(--color-accent);
 }
 
 /* ===== 플로팅 플리 빌더 위젯 ===== */

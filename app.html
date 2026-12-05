@@ -269,6 +269,13 @@
     </div>
 
 
+    <!-- Collection Tray -->
+    <div id="ctTray" class="hidden">
+        <div class="ct-covers" id="ctCovers"></div>
+        <input class="ct-name-input" id="ctNameInput" type="text" placeholder="당신의 취향에 이름을 붙여보세요." maxlength="40">
+        <button class="ct-save-btn" id="ctSaveBtn" onclick="ctSave()" disabled>저장</button>
+    </div>
+
     <button class="fpb-toggle-btn hidden" id="fpbToggleBtn" onclick="fpb.open ? fpbClose() : fpbOpen()" title="플리 빌더">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>

@@ -645,6 +645,94 @@ function _fpbMakeAddBtn(track) {
     return btn;
 }
 
+// ===== Collection Tray =====
+const ct = { tracks: [] };
+
+function ctRender() {
+    const covers = document.getElementById('ctCovers');
+    const saveBtn = document.getElementById('ctSaveBtn');
+    if (!covers || !saveBtn) return;
+
+    covers.innerHTML = '';
+    ct.tracks.forEach(t => {
+        const item = document.createElement('div');
+        item.className = 'ct-cover-item';
+        item.innerHTML = t.cover_image_url
+            ? `<img src="${t.cover_image_url}" alt="">`
+            : '<div class="ct-cover-placeholder"></div>';
+        const rm = document.createElement('button');
+        rm.className = 'ct-remove';
+        rm.innerHTML = '✕';
+        rm.onclick = e => { e.stopPropagation(); ctRemoveTrack(t.track_key); };
+        item.appendChild(rm);
+        covers.appendChild(item);
+    });
+
+    saveBtn.disabled = ct.tracks.length === 0;
+
+    // + 버튼 상태 갱신
+    document.querySelectorAll('.ct-add-btn').forEach(btn => {
+        const card = btn.closest('[data-track-json]');
+        if (!card) return;
+        try {
+            const track = JSON.parse(card.dataset.trackJson);
+            const inTray = ct.tracks.some(t => t.track_key === track.track_key);
+            btn.classList.toggle('in-tray', inTray);
+            btn.innerHTML = inTray
+                ? `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>`
+                : `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+        } catch (_) {}
+    });
+}
+
+function ctToggleTrack(track, btn) {
+    const idx = ct.tracks.findIndex(t => t.track_key === track.track_key);
+    if (idx >= 0) {
+        ct.tracks.splice(idx, 1);
+    } else {
+        ct.tracks.push(track);
+    }
+    ctRender();
+}
+
+function ctRemoveTrack(track_key) {
+    ct.tracks = ct.tracks.filter(t => t.track_key !== track_key);
+    ctRender();
+}
+
+async function ctSave() {
+    if (ct.tracks.length === 0) return;
+    if (!authToken) { alert('로그인 후 이용할 수 있습니다.'); return; }
+
+    const saveBtn = document.getElementById('ctSaveBtn');
+    const nameInput = document.getElementById('ctNameInput');
+    const name = nameInput?.value.trim() || '나의 컬렉션';
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = '저장 중...';
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/playlist-builder/save`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+            body: JSON.stringify({ name, track_keys: ct.tracks.map(t => t.track_key) }),
+        });
+        if (!res.ok) throw new Error();
+        saveBtn.textContent = '저장됨 ♥';
+        setTimeout(() => {
+            ct.tracks = [];
+            ctRender();
+            if (nameInput) nameInput.value = '';
+            saveBtn.textContent = '저장';
+            lastSavedPlaylists = [];
+        }, 1200);
+    } catch (e) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '저장';
+        alert('저장 실패. 다시 시도해주세요.');
+    }
+}
+
 function playPlaylist(tracks) {
     if (!tracks || tracks.length === 0) return;
     currentPlaylistQueue = tracks;
