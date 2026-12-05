@@ -62,7 +62,9 @@ function switchTab(tab) {
     if (fpbToggleBtn) fpbToggleBtn.classList.toggle('hidden', tab !== 'search');
 
     const ctTray = document.getElementById('ctTray');
+    const ctBar = document.getElementById('ctCollapseBar');
     if (ctTray) ctTray.classList.toggle('hidden', tab !== 'search');
+    if (ctBar) ctBar.classList.toggle('hidden', tab !== 'search');
 
     if (tab === 'search') {
         searchInterface.classList.remove('hidden');
