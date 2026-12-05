@@ -335,17 +335,9 @@ function _openTrackMenu(_e, track, anchorEl, options = {}) {
         setTimeout(() => _openTrackDetail(normalized), 150);
     });
 
-    addItem('플레이리스트에 추가', () => openPlaylistPickerPanel(track));
+    addItem('컬렉션에 추가', () => openPlaylistPickerPanel(track));
 
     addItem('코멘트 달기', () => openCommentPanel(track));
-
-    if (typeof fpb !== 'undefined' && fpb.open && currentTab === 'search') {
-        const inBuilder = fpb.tracks.find(t => t.track_key === track.track_key);
-        addItem(inBuilder ? '빌더에서 제거' : '플리 빌더에 추가', () => {
-            if (inBuilder) fpbRemoveTrack(track.track_key);
-            else fpbAddTrack(track);
-        });
-    }
 
     if (options.extraItems && options.extraItems.length) {
         options.extraItems.forEach(({ label, fn }) => addItem(label, fn));
@@ -381,7 +373,7 @@ function openPlaylistPickerPanel(track) {
 
     const header = document.createElement('div');
     header.className = 'panel-sheet-header';
-    header.innerHTML = `<span>플레이리스트에 추가</span>`;
+    header.innerHTML = `<span>컬렉션에 추가</span>`;
     const closeBtn = document.createElement('button');
     closeBtn.className = 'panel-sheet-close';
     closeBtn.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
@@ -389,39 +381,7 @@ function openPlaylistPickerPanel(track) {
     header.appendChild(closeBtn);
     panel.appendChild(header);
 
-    // 새 플리 생성 행
-    const createRow = document.createElement('div');
-    createRow.className = 'pl-picker-create-row';
-    const nameInput = document.createElement('input');
-    nameInput.className = 'pl-picker-name-input';
-    nameInput.type = 'text';
-    nameInput.placeholder = '새 플레이리스트 이름';
-    const addBtn = document.createElement('button');
-    addBtn.className = 'pl-picker-add-btn';
-    addBtn.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
-    addBtn.onclick = async () => {
-        const name = nameInput.value.trim();
-        if (!name) return;
-        try {
-            const res = await fetch(`${API_BASE_URL}/playlist-builder/playlist/create`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-                body: JSON.stringify({ name })
-            });
-            const d = await res.json();
-            if (d.success) {
-                // 새 플리에 곡 바로 추가
-                await _addTrackToPlaylist(d.playlist_id, track.track_key);
-                lastSavedPlaylists = lastSavedPlaylists || [];
-                lastSavedPlaylists.unshift({ id: d.playlist_id, name, tracks: [], created_at: d.created_at });
-                _closePanelOverlay();
-            }
-        } catch(e) { console.error(e); }
-    };
-    createRow.appendChild(nameInput);
-    createRow.appendChild(addBtn);
-    panel.appendChild(createRow);
-
-    // 기존 플리 목록
+    // 기존 컬렉션 목록
     const list = document.createElement('div');
     list.className = 'pl-picker-list';
     (lastSavedPlaylists || []).forEach(pl => {
