@@ -4189,6 +4189,5 @@ body > .loading-indicator {
 .favorites-empty,
 .fav-cluster-toggle-label,
 .fav-cluster-label {
-    font-family: "Pretendard Variable", Pretendard, var(--font-family);
     letter-spacing: -0.02em;
 }
