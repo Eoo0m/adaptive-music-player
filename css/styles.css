@@ -2260,7 +2260,7 @@ body {
 /* 검색 홈/결과 영역 — 검색창 아래 전체 화면 */
 #searchBody {
     position: fixed !important;
-    top: 108px !important;
+    top: 64px !important;
     left: var(--size-sidebar-w) !important;
     right: var(--size-player-r) !important;
     bottom: 0 !important;
@@ -3064,15 +3064,19 @@ body > .loading-indicator {
         overflow-y: auto !important;
     }
 
-    #ctCollapseBar {
-        left: 12px !important;
-        right: 12px !important;
-        top: 54px !important;
-    }
     #ctTray {
         left: 12px !important;
         right: 12px !important;
-        top: 62px !important;
+        bottom: 80px !important;
+        border-radius: 16px !important;
+    }
+    .ct-cover-item, .ct-add-more-btn {
+        width: 40px !important;
+        height: 40px !important;
+    }
+    .ct-create-btn {
+        font-size: 13px !important;
+        padding: 8px 14px !important;
     }
 
     #searchHome {
@@ -3149,66 +3153,50 @@ body > .loading-indicator {
 }
 
 /* ===== Collection Tray ===== */
-#ctCollapseBar {
-    position: fixed;
-    top: 52px;
-    left: calc(var(--size-sidebar-w) + 40px);
-    right: calc(var(--size-player-r) + 40px);
-    z-index: 99;
-    display: flex;
-    justify-content: center;
-    cursor: pointer;
-    padding: 4px 0 0;
-}
-#ctCollapseBar.hidden { display: none !important; }
-#ctCollapseBar span {
-    display: block;
-    width: 36px;
-    height: 4px;
-    border-radius: var(--radius-pill);
-    background: var(--color-surface-4);
-    transition: background var(--transition-fast);
-}
-#ctCollapseBar:hover span { background: var(--color-text-tertiary); }
-
 #ctTray {
     position: fixed;
-    top: 60px; /* 바 높이(8px) + gap */
+    bottom: 24px;
     left: calc(var(--size-sidebar-w) + 40px);
     right: calc(var(--size-player-r) + 40px);
     z-index: 99;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 12px 12px 12px 14px;
-    background: rgba(18, 18, 26, 0.80);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-xl);
-    backdrop-filter: blur(var(--blur-lg));
-    -webkit-backdrop-filter: blur(var(--blur-lg));
+    gap: 10px;
+    padding: 10px 10px 10px 12px;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
     transition: opacity var(--duration-base) ease, transform var(--duration-base) var(--ease-out);
-    overflow: hidden;
 }
 #ctTray.hidden { display: none !important; }
 #ctTray.collapsed {
-    transform: scaleY(0);
+    transform: translateY(calc(100% + 32px));
     opacity: 0;
     pointer-events: none;
-    transform-origin: top center;
 }
 
-.ct-covers {
+/* left side: covers + add-more */
+.ct-left {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     flex: 1;
     min-width: 0;
     overflow: hidden;
 }
+.ct-covers {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+}
 .ct-cover-item {
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-md);
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
     overflow: hidden;
     flex-shrink: 0;
     position: relative;
@@ -3216,25 +3204,25 @@ body > .loading-indicator {
     animation: ctCoverPop 0.22s var(--ease-spring) forwards;
 }
 @keyframes ctCoverPop {
-    from { transform: scale(0); opacity: 0; }
-    to   { transform: scale(1); opacity: 1; }
+    from { transform: scale(0.5); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
 }
 .ct-cover-item img {
     width: 100%; height: 100%; object-fit: cover; display: block;
 }
 .ct-cover-placeholder {
     width: 100%; height: 100%;
-    background: var(--color-surface-3);
+    background: rgba(255, 255, 255, 0.12);
 }
 .ct-cover-item .ct-remove {
     position: absolute;
     inset: 0;
-    background: rgba(0,0,0,0.6);
+    background: rgba(0, 0, 0, 0.55);
     display: flex; align-items: center; justify-content: center;
     opacity: 0;
     transition: opacity var(--transition-fast);
     color: var(--color-white);
-    font-size: 10px;
+    font-size: 11px;
     border: none;
     cursor: pointer;
     width: 100%; height: 100%;
@@ -3242,33 +3230,68 @@ body > .loading-indicator {
 }
 .ct-cover-item:hover .ct-remove { opacity: 1; }
 
-.ct-name-input {
-    flex: 1;
-    min-width: 80px;
+/* + add-more button (inside tray, after covers) */
+.ct-add-more-btn {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.28);
+    background: transparent;
+    color: rgba(255, 255, 255, 0.5);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+}
+.ct-add-more-btn:hover {
+    border-color: rgba(255, 255, 255, 0.5);
+    color: var(--color-white);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/* track count + collapse toggle */
+.ct-count-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
     background: none;
     border: none;
-    outline: none;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
+    color: rgba(255, 255, 255, 0.70);
+    font-size: 13px;
+    font-weight: 500;
     font-family: var(--font-family);
-    padding: 0 4px;
-}
-.ct-name-input::placeholder { color: var(--color-text-tertiary); }
-
-.ct-save-btn {
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
     flex-shrink: 0;
-    background: var(--color-white);
+    transition: color var(--transition-fast);
+}
+.ct-count-btn:hover { color: var(--color-white); }
+.ct-chevron {
+    transition: transform var(--duration-base) var(--ease-out);
+}
+#ctTray.collapsed .ct-chevron {
+    transform: rotate(180deg);
+}
+
+/* Create Collection button */
+.ct-create-btn {
+    flex-shrink: 0;
+    background: rgba(20, 20, 28, 0.92);
     border: none;
     border-radius: var(--radius-pill);
-    color: var(--color-bg-dark);
-    font-size: var(--font-size-sm);
+    color: var(--color-white);
+    font-size: 14px;
     font-weight: var(--font-weight-semibold);
-    padding: 5px 14px;
+    font-family: var(--font-family);
+    padding: 10px 20px;
     cursor: pointer;
-    transition: background var(--transition-fast);
+    transition: background var(--transition-fast), opacity var(--transition-fast);
+    white-space: nowrap;
 }
-.ct-save-btn:hover:not(:disabled) { background: #e8e8e8; }
-.ct-save-btn:disabled { background: var(--color-surface-3); color: var(--color-text-disabled); cursor: default; }
+.ct-create-btn:hover:not(:disabled) { background: rgba(0, 0, 0, 0.98); }
+.ct-create-btn:disabled { opacity: 0.35; cursor: default; }
 
 /* + 버튼 (검색 카드 오른쪽, 항상 표시) */
 .ct-add-btn {

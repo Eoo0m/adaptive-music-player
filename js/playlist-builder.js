@@ -652,14 +652,12 @@ function ctToggleCollapse() {
     ct.collapsed = !ct.collapsed;
     const tray = document.getElementById('ctTray');
     if (tray) tray.classList.toggle('collapsed', ct.collapsed);
-    // searchBody top 조정
-    const body = document.getElementById('searchBody');
-    if (body) body.style.top = ct.collapsed ? '72px' : '108px';
 }
 
 function ctRender() {
     const covers = document.getElementById('ctCovers');
     const saveBtn = document.getElementById('ctSaveBtn');
+    const countLabel = document.getElementById('ctCountLabel');
     if (!covers || !saveBtn) return;
 
     covers.innerHTML = '';
@@ -677,6 +675,7 @@ function ctRender() {
         covers.appendChild(item);
     });
 
+    if (countLabel) countLabel.textContent = `${ct.tracks.length} tracks`;
     saveBtn.disabled = ct.tracks.length === 0;
 
     // + 버튼 상태 갱신
@@ -714,11 +713,10 @@ async function ctSave() {
     if (!authToken) { alert('로그인 후 이용할 수 있습니다.'); return; }
 
     const saveBtn = document.getElementById('ctSaveBtn');
-    const nameInput = document.getElementById('ctNameInput');
-    const name = nameInput?.value.trim() || '나의 컬렉션';
+    const name = '나의 컬렉션';
 
     saveBtn.disabled = true;
-    saveBtn.textContent = '저장 중...';
+    saveBtn.textContent = 'Saving...';
 
     try {
         const res = await fetch(`${API_BASE_URL}/playlist-builder/save`, {
@@ -727,17 +725,16 @@ async function ctSave() {
             body: JSON.stringify({ name, track_keys: ct.tracks.map(t => t.track_key) }),
         });
         if (!res.ok) throw new Error();
-        saveBtn.textContent = '저장됨 ♥';
+        saveBtn.textContent = 'Saved ♥';
         setTimeout(() => {
             ct.tracks = [];
             ctRender();
-            if (nameInput) nameInput.value = '';
-            saveBtn.textContent = '저장';
+            saveBtn.textContent = 'Create Collection →';
             lastSavedPlaylists = [];
         }, 1200);
     } catch (e) {
         saveBtn.disabled = false;
-        saveBtn.textContent = '저장';
+        saveBtn.textContent = 'Create Collection →';
         alert('저장 실패. 다시 시도해주세요.');
     }
 }
