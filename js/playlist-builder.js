@@ -646,13 +646,7 @@ function _fpbMakeAddBtn(track) {
 }
 
 // ===== Collection Tray =====
-const ct = { tracks: [], collapsed: false };
-
-function ctToggleCollapse() {
-    ct.collapsed = !ct.collapsed;
-    const tray = document.getElementById('ctTray');
-    if (tray) tray.classList.toggle('collapsed', ct.collapsed);
-}
+const ct = { tracks: [] };
 
 function ctRender() {
     const covers = document.getElementById('ctCovers');
@@ -678,16 +672,6 @@ function ctRender() {
     if (countLabel) countLabel.textContent = `${ct.tracks.length} tracks`;
     saveBtn.disabled = ct.tracks.length === 0;
 
-    // 트랙 있을 때만 트레이 표시 (search 탭인 경우에만)
-    const tray = document.getElementById('ctTray');
-    if (tray) {
-        const isSearchTab = !document.getElementById('searchBody')?.classList.contains('hidden');
-        if (ct.tracks.length > 0 && isSearchTab) {
-            tray.classList.remove('hidden');
-        } else if (ct.tracks.length === 0) {
-            tray.classList.add('hidden');
-        }
-    }
 
     // + 버튼 상태 갱신
     document.querySelectorAll('.ct-add-btn').forEach(btn => {

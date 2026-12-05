@@ -3169,14 +3169,8 @@ body > .loading-indicator {
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-    transition: opacity var(--duration-base) ease, transform var(--duration-base) var(--ease-out);
 }
 #ctTray.hidden { display: none !important; }
-#ctTray.collapsed {
-    transform: translateY(calc(100% + 32px));
-    opacity: 0;
-    pointer-events: none;
-}
 
 /* left side: covers + add-more */
 .ct-left {
@@ -3249,30 +3243,14 @@ body > .loading-indicator {
     background: rgba(255, 255, 255, 0.06);
 }
 
-/* track count + collapse toggle */
-.ct-count-btn {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    background: none;
-    border: none;
-    color: rgba(255, 255, 255, 0.70);
+/* track count label */
+.ct-count-label {
+    color: rgba(255, 255, 255, 0.60);
     font-size: 13px;
     font-weight: 500;
-    font-family: var(--font-family);
-    cursor: pointer;
-    padding: 4px 8px;
-    border-radius: var(--radius-pill);
     white-space: nowrap;
     flex-shrink: 0;
-    transition: color var(--transition-fast);
-}
-.ct-count-btn:hover { color: var(--color-white); }
-.ct-chevron {
-    transition: transform var(--duration-base) var(--ease-out);
-}
-#ctTray.collapsed .ct-chevron {
-    transform: rotate(180deg);
+    padding: 0 4px;
 }
 
 /* Create Collection button */
