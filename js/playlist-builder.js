@@ -646,7 +646,16 @@ function _fpbMakeAddBtn(track) {
 }
 
 // ===== Collection Tray =====
-const ct = { tracks: [] };
+const ct = { tracks: [], collapsed: false };
+
+function ctToggleCollapse() {
+    ct.collapsed = !ct.collapsed;
+    const tray = document.getElementById('ctTray');
+    if (tray) tray.classList.toggle('collapsed', ct.collapsed);
+    // searchBody top 조정
+    const body = document.getElementById('searchBody');
+    if (body) body.style.top = ct.collapsed ? '72px' : '108px';
+}
 
 function ctRender() {
     const covers = document.getElementById('ctCovers');

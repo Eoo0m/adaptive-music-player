@@ -2260,7 +2260,7 @@ body {
 /* 검색 홈/결과 영역 — 검색창 아래 전체 화면 */
 #searchBody {
     position: fixed !important;
-    top: 100px !important;
+    top: 108px !important;
     left: var(--size-sidebar-w) !important;
     right: var(--size-player-r) !important;
     bottom: 0 !important;
@@ -3064,10 +3064,15 @@ body > .loading-indicator {
         overflow-y: auto !important;
     }
 
-    #ctTray {
+    #ctCollapseBar {
         left: 12px !important;
         right: 12px !important;
         top: 54px !important;
+    }
+    #ctTray {
+        left: 12px !important;
+        right: 12px !important;
+        top: 62px !important;
     }
 
     #searchHome {
@@ -3144,24 +3149,53 @@ body > .loading-indicator {
 }
 
 /* ===== Collection Tray ===== */
-#ctTray {
+#ctCollapseBar {
     position: fixed;
     top: 52px;
     left: calc(var(--size-sidebar-w) + 40px);
     right: calc(var(--size-player-r) + 40px);
-    z-index: 99; /* 검색창(100)보다 낮아서 자동완성에 가려짐 */
+    z-index: 99;
+    display: flex;
+    justify-content: center;
+    cursor: pointer;
+    padding: 4px 0 0;
+}
+#ctCollapseBar.hidden { display: none !important; }
+#ctCollapseBar span {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-4);
+    transition: background var(--transition-fast);
+}
+#ctCollapseBar:hover span { background: var(--color-text-tertiary); }
+
+#ctTray {
+    position: fixed;
+    top: 60px; /* 바 높이(8px) + gap */
+    left: calc(var(--size-sidebar-w) + 40px);
+    right: calc(var(--size-player-r) + 40px);
+    z-index: 99;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 10px 6px 12px;
-    background: rgba(18, 18, 26, 0.72);
+    padding: 12px 12px 12px 14px;
+    background: rgba(18, 18, 26, 0.80);
     border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-5xl);
+    border-radius: var(--radius-xl);
     backdrop-filter: blur(var(--blur-lg));
     -webkit-backdrop-filter: blur(var(--blur-lg));
-    transition: opacity var(--duration-base) ease;
+    transition: opacity var(--duration-base) ease, transform var(--duration-base) var(--ease-out);
+    overflow: hidden;
 }
 #ctTray.hidden { display: none !important; }
+#ctTray.collapsed {
+    transform: scaleY(0);
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: top center;
+}
 
 .ct-covers {
     display: flex;
