@@ -3271,18 +3271,34 @@ body > .loading-indicator {
 .ct-create-btn:hover:not(:disabled) { background: rgba(0, 0, 0, 0.98); }
 .ct-create-btn:disabled { opacity: 0.35; cursor: default; }
 
-/* + 버튼 (검색 카드 오른쪽, 항상 표시) */
+/* + 버튼 (검색 카드 오른쪽, hover 시 표시) */
 .ct-add-btn {
     right: 6px;
     bottom: 6px;
     top: auto;
     width: 28px; height: 28px;
-    opacity: 1 !important; /* 항상 표시 */
 }
 .ct-add-btn.in-tray {
-    background: var(--color-accent-subtle);
-    color: var(--color-accent);
+    opacity: 1 !important; /* 이미 담긴 곡은 항상 표시 */
+    background: rgba(255, 255, 255, 0.18);
+    color: var(--color-white);
 }
+
+/* 컬렉션 이름 입력 */
+.ct-name-input {
+    flex: 1;
+    min-width: 60px;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--color-white);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: var(--font-family);
+    padding: 0 4px;
+    text-align: center;
+}
+.ct-name-input::placeholder { color: rgba(255, 255, 255, 0.35); }
 
 /* ===== 플로팅 플리 빌더 위젯 ===== */
 @keyframes fpbSlideUp {

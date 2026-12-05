@@ -708,7 +708,8 @@ async function ctSave() {
     if (!authToken) { alert('로그인 후 이용할 수 있습니다.'); return; }
 
     const saveBtn = document.getElementById('ctSaveBtn');
-    const name = '나의 컬렉션';
+    const nameInput = document.getElementById('ctNameInput');
+    const name = nameInput?.value.trim() || '나의 컬렉션';
 
     saveBtn.disabled = true;
     saveBtn.textContent = 'Saving...';
@@ -723,6 +724,7 @@ async function ctSave() {
         saveBtn.textContent = 'Saved ♥';
         setTimeout(() => {
             ct.tracks = [];
+            if (nameInput) nameInput.value = '';
             ctRender();
             saveBtn.textContent = 'Create Collection →';
             lastSavedPlaylists = [];
