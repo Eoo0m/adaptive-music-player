@@ -59,7 +59,13 @@ function switchTab(tab) {
     document.getElementById('tabSettings')?.classList.toggle('active', tab === 'settings');
 
     const ctTray = document.getElementById('ctTray');
-    if (ctTray) ctTray.classList.toggle('hidden', tab !== 'search');
+    if (ctTray) {
+        if (tab !== 'search') {
+            ctTray.classList.add('hidden');
+        } else if (typeof ct !== 'undefined' && ct.tracks.length > 0) {
+            ctTray.classList.remove('hidden');
+        }
+    }
 
     if (tab === 'search') {
         searchInterface.classList.remove('hidden');
