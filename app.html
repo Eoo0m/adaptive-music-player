@@ -7,7 +7,7 @@
     <title>Caro</title>
     <link rel="icon" href="caro-logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-    <link rel="stylesheet" href="css/styles.css?v=20261204c" />
+    <link rel="stylesheet" href="css/styles.css?v=20261204d" />
     <link rel="stylesheet" href="css/mobile.css?v=1" />
 </head>
 
@@ -270,20 +270,20 @@
 
 
     <!-- Collection Tray -->
-    <div id="ctCollapseBar" class="hidden" onclick="ctToggleCollapse()"><span></span></div>
     <div id="ctTray" class="hidden">
-        <div class="ct-covers" id="ctCovers"></div>
-        <input class="ct-name-input" id="ctNameInput" type="text" placeholder="당신의 취향에 이름을 붙여보세요." maxlength="40">
-        <button class="ct-save-btn" id="ctSaveBtn" onclick="ctSave()" disabled>저장</button>
+        <div class="ct-left">
+            <div class="ct-covers" id="ctCovers"></div>
+            <button class="ct-add-more-btn" onclick="switchTab('search')" title="곡 추가">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <button class="ct-count-btn" id="ctCountBtn" onclick="ctToggleCollapse()">
+            <span id="ctCountLabel">0 tracks</span>
+            <svg class="ct-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+        <button class="ct-create-btn" id="ctSaveBtn" onclick="ctSave()" disabled>Create Collection →</button>
     </div>
 
-    <button class="fpb-toggle-btn hidden" id="fpbToggleBtn" onclick="fpb.open ? fpbClose() : fpbOpen()" title="플리 빌더">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
-            <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
-            <line x1="18" y1="3" x2="18" y2="9"/>
-        </svg>
-    </button>
 
     <div class="track-info hidden" id="trackInfo"></div>
 
@@ -374,7 +374,7 @@
     <script src="js/auth.js?v=20261115x"></script>
     <script src="js/player.js?v=20261115x"></script>
     <script src="js/favorites.js?v=20261203b"></script>
-    <script src="js/playlist-builder.js?v=20261203"></script>
+    <script src="js/playlist-builder.js?v=20261204"></script>
     <script src="js/home-feed.js?v=20261115x"></script>
     <script src="js/music-map.js?v=20261115x"></script>
     <script src="js/main.js?v=20261115x"></script>
