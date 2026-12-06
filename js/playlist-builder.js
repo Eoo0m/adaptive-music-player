@@ -696,7 +696,10 @@ function ctCollapse() {
 
     tray.style.setProperty('--ct-dx', dx + 'px');
     tray.style.setProperty('--ct-dy', dy + 'px');
-    tray.style.animation = 'none';
+    // clear any inline animation override and force reflow before adding class
+    tray.style.animation = '';
+    tray.classList.remove('ct-expanding');
+    void tray.offsetWidth;
     tray.classList.add('ct-collapsing');
 
     // pill pop-in (트레이 사라지는 중반 타이밍에 등장)
@@ -707,6 +710,13 @@ function ctCollapse() {
         tray.classList.remove('ct-collapsing');
         tray.classList.add('hidden');
     }, { once: true });
+    // fallback: force hide after animation duration
+    setTimeout(() => {
+        if (ct.collapsed) {
+            tray.classList.remove('ct-collapsing');
+            tray.classList.add('hidden');
+        }
+    }, 500);
 }
 
 function ctExpand() {
@@ -726,12 +736,13 @@ function ctExpand() {
 
     // 트레이 expand 애니메이션
     tray.classList.remove('hidden', 'ct-collapsing');
-    tray.style.animation = 'none';
+    tray.style.animation = '';
     // force reflow
     void tray.offsetWidth;
     tray.classList.add('ct-expanding');
     tray.addEventListener('animationend', () => {
         tray.classList.remove('ct-expanding');
+        tray.style.animation = '';
     }, { once: true });
 }
 
