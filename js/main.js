@@ -59,7 +59,19 @@ function switchTab(tab) {
     document.getElementById('tabSettings')?.classList.toggle('active', tab === 'settings');
 
     const ctTray = document.getElementById('ctTray');
-    if (ctTray) ctTray.classList.toggle('hidden', tab !== 'search');
+    const ctPill = document.getElementById('ctPill');
+    if (tab !== 'search') {
+        if (ctTray) ctTray.classList.add('hidden');
+        if (ctPill) ctPill.classList.add('hidden');
+    } else {
+        // collapsed 상태 복원
+        const collapsed = typeof ct !== 'undefined' && ct.collapsed;
+        if (ctTray) ctTray.classList.toggle('hidden', collapsed);
+        if (ctPill) {
+            ctPill.classList.toggle('hidden', !collapsed);
+            if (collapsed && typeof ctPositionPill === 'function') ctPositionPill();
+        }
+    }
 
     if (tab === 'search') {
         searchInterface.classList.remove('hidden');

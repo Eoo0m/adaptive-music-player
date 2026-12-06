@@ -646,7 +646,94 @@ function _fpbMakeAddBtn(track) {
 }
 
 // ===== Collection Tray =====
-const ct = { tracks: [] };
+const ct = { tracks: [], collapsed: false };
+
+// pill을 검색창 오른쪽에 위치시킴
+function ctPositionPill() {
+    const pill = document.getElementById('ctPill');
+    const searchRow = document.querySelector('.search-row');
+    if (!pill || !searchRow) return;
+    const rect = searchRow.getBoundingClientRect();
+    pill.style.left = (rect.right + 8) + 'px';
+}
+
+// pill 커버 썸네일 렌더
+function ctRenderPill() {
+    const pillCovers = document.getElementById('ctPillCovers');
+    if (!pillCovers) return;
+    pillCovers.innerHTML = '';
+    const visible = ct.tracks.slice(-3);
+    if (visible.length === 0) {
+        // 빈 상태도 보임 (+ 아이콘만)
+        return;
+    }
+    visible.forEach(t => {
+        const el = document.createElement('div');
+        el.className = 'ct-pill-cover';
+        el.innerHTML = t.cover_image_url
+            ? `<img src="${t.cover_image_url}" alt="">`
+            : '';
+        pillCovers.appendChild(el);
+    });
+}
+
+function ctCollapse() {
+    if (ct.collapsed) return;
+    ct.collapsed = true;
+    const tray = document.getElementById('ctTray');
+    const pill = document.getElementById('ctPill');
+    if (!tray || !pill) return;
+
+    ctRenderPill();
+    ctPositionPill();
+
+    // 트레이 → pill 방향으로 collapse 애니메이션
+    // FLIP: tray의 현재 center → pill의 center로 이동
+    const trayRect = tray.getBoundingClientRect();
+    const pillRect = pill.getBoundingClientRect();
+    const dx = (pillRect.left + pillRect.width / 2) - (trayRect.left + trayRect.width / 2);
+    const dy = (pillRect.top + pillRect.height / 2) - (trayRect.top + trayRect.height / 2);
+
+    tray.style.setProperty('--ct-dx', dx + 'px');
+    tray.style.setProperty('--ct-dy', dy + 'px');
+    tray.style.animation = 'none';
+    tray.classList.add('ct-collapsing');
+
+    // pill pop-in (트레이 사라지는 중반 타이밍에 등장)
+    pill.classList.remove('hidden', 'ct-pill-popout');
+    pill.classList.add('ct-pill-popin');
+
+    tray.addEventListener('animationend', () => {
+        tray.classList.remove('ct-collapsing');
+        tray.classList.add('hidden');
+    }, { once: true });
+}
+
+function ctExpand() {
+    if (!ct.collapsed) return;
+    ct.collapsed = false;
+    const tray = document.getElementById('ctTray');
+    const pill = document.getElementById('ctPill');
+    if (!tray || !pill) return;
+
+    // pill pop-out
+    pill.classList.remove('ct-pill-popin');
+    pill.classList.add('ct-pill-popout');
+    pill.addEventListener('animationend', () => {
+        pill.classList.add('hidden');
+        pill.classList.remove('ct-pill-popout');
+    }, { once: true });
+
+    // 트레이 expand 애니메이션
+    tray.classList.remove('hidden', 'ct-collapsing');
+    tray.style.animation = 'none';
+    // force reflow
+    void tray.offsetWidth;
+    tray.classList.add('ct-expanding');
+    tray.addEventListener('animationend', () => {
+        tray.classList.remove('ct-expanding');
+    }, { once: true });
+}
 
 function ctRender() {
     const covers = document.getElementById('ctCovers');

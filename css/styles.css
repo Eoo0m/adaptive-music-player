@@ -3069,9 +3069,8 @@ body > .loading-indicator {
         right: 12px !important;
         bottom: 80px !important;
         border-radius: 16px !important;
-        padding: 10px 14px !important;
-        gap: 0 !important;
     }
+    .ct-body { padding: 6px 10px 10px 10px !important; }
     /* 모바일: + 버튼, 이름 입력, track count 숨김 */
     #ctTray .ct-add-more-btn,
     #ctTray .ct-name-input,
@@ -3092,6 +3091,7 @@ body > .loading-indicator {
         font-size: 13px !important;
         padding: 8px 16px !important;
     }
+    .ct-pill { top: 8px !important; }
 
     #searchHome {
         padding: 24px 12px 320px !important;
@@ -3174,17 +3174,68 @@ body > .loading-indicator {
     right: calc(var(--size-player-r) + 40px);
     z-index: 99;
     display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 10px 10px 12px;
-    background: rgba(255, 255, 255, 0.10);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.13);
     border-radius: 20px;
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(28px) saturate(1.6);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6);
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+    overflow: hidden;
+    transform-origin: bottom center;
+    will-change: transform, opacity;
 }
 #ctTray.hidden { display: none !important; }
+#ctTray.ct-collapsing {
+    animation: ctCollapseOut 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+#ctTray.ct-expanding {
+    animation: ctExpandIn 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes ctCollapseOut {
+    0%   { transform: scale(1) translateY(0); opacity: 1; }
+    60%  { transform: scale(0.92) translateY(8px); opacity: 0.6; }
+    100% { transform: scale(0.3) translateY(20px); opacity: 0; }
+}
+@keyframes ctExpandIn {
+    0%   { transform: scale(0.3) translateY(20px); opacity: 0; }
+    60%  { transform: scale(1.03) translateY(-3px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+/* drag bar 영역 */
+.ct-drag-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 20px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+}
+.ct-drag-handle {
+    display: block;
+    width: 36px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.22);
+    transition: background 0.15s, width 0.15s;
+}
+.ct-drag-bar:hover .ct-drag-handle {
+    background: rgba(255, 255, 255, 0.5);
+    width: 48px;
+}
+
+/* 트레이 본문 */
+.ct-body {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px 12px 12px;
+}
 
 /* left side: covers + add-more */
 .ct-left {
@@ -3313,6 +3364,68 @@ body > .loading-indicator {
     text-align: center;
 }
 .ct-name-input::placeholder { color: rgba(255, 255, 255, 0.35); }
+
+/* ===== Collection Tray Pill (접힌 상태) ===== */
+.ct-pill {
+    position: fixed;
+    top: 10px;
+    z-index: 101;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px 5px 6px;
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--radius-pill);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    cursor: pointer;
+    color: rgba(255, 255, 255, 0.75);
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    will-change: transform, opacity;
+}
+.ct-pill:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #fff;
+}
+.ct-pill.hidden { display: none !important; }
+.ct-pill.ct-pill-popin {
+    animation: ctPillPopIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.ct-pill.ct-pill-popout {
+    animation: ctPillPopOut 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes ctPillPopIn {
+    0%   { transform: scale(0.5) translateY(-6px); opacity: 0; }
+    70%  { transform: scale(1.08) translateY(1px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+@keyframes ctPillPopOut {
+    0%   { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.5) translateY(-6px); opacity: 0; }
+}
+.ct-pill-covers {
+    display: flex;
+    align-items: center;
+}
+.ct-pill-cover {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+    margin-left: -6px;
+    border: 1.5px solid rgba(0,0,0,0.5);
+}
+.ct-pill-cover:first-child { margin-left: 0; }
+.ct-pill-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ct-pill-cover-empty {
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.1);
+}
+.ct-pill-plus { flex-shrink: 0; }
 
 /* ===== 플로팅 플리 빌더 위젯 ===== */
 @keyframes fpbSlideUp {

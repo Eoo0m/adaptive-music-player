@@ -7,7 +7,7 @@
     <title>Caro</title>
     <link rel="icon" href="caro-logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-    <link rel="stylesheet" href="css/styles.css?v=20261204h" />
+    <link rel="stylesheet" href="css/styles.css?v=20261207a" />
     <link rel="stylesheet" href="css/mobile.css?v=1" />
 </head>
 
@@ -271,16 +271,26 @@
 
     <!-- Collection Tray -->
     <div id="ctTray" class="hidden">
-        <div class="ct-left">
-            <div class="ct-covers" id="ctCovers"></div>
-            <button class="ct-add-more-btn" onclick="switchTab('search')" title="곡 추가">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            </button>
+        <button class="ct-drag-bar" id="ctDragBar" onclick="ctCollapse()" aria-label="트레이 접기">
+            <span class="ct-drag-handle"></span>
+        </button>
+        <div class="ct-body">
+            <div class="ct-left">
+                <div class="ct-covers" id="ctCovers"></div>
+                <button class="ct-add-more-btn" onclick="switchTab('search')" title="곡 추가">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+            </div>
+            <input class="ct-name-input" id="ctNameInput" type="text" placeholder="컬렉션 이름..." maxlength="40">
+            <span class="ct-count-label" id="ctCountLabel">0 tracks</span>
+            <button class="ct-create-btn" id="ctSaveBtn" onclick="ctSave()" disabled>Create Collection →</button>
         </div>
-        <input class="ct-name-input" id="ctNameInput" type="text" placeholder="컬렉션 이름..." maxlength="40">
-        <span class="ct-count-label" id="ctCountLabel">0 tracks</span>
-        <button class="ct-create-btn" id="ctSaveBtn" onclick="ctSave()" disabled>Create Collection →</button>
     </div>
+    <!-- 트레이 접힌 상태 — 검색창 옆 pill -->
+    <button class="ct-pill hidden" id="ctPill" onclick="ctExpand()">
+        <div class="ct-pill-covers" id="ctPillCovers"></div>
+        <svg class="ct-pill-plus" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
 
 
     <div class="track-info hidden" id="trackInfo"></div>
@@ -372,10 +382,10 @@
     <script src="js/auth.js?v=20261115x"></script>
     <script src="js/player.js?v=20261115x"></script>
     <script src="js/favorites.js?v=20261203b"></script>
-    <script src="js/playlist-builder.js?v=20261204d"></script>
+    <script src="js/playlist-builder.js?v=20261207a"></script>
     <script src="js/home-feed.js?v=20261115x"></script>
     <script src="js/music-map.js?v=20261115x"></script>
-    <script src="js/main.js?v=20261204i"></script>
+    <script src="js/main.js?v=20261207a"></script>
     <script src="js/search.js?v=20261115x"></script>
     <script src="js/recommend.js?v=20261115x"></script>
 
