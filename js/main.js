@@ -335,6 +335,9 @@ function _openTrackMenu(_e, track, anchorEl, options = {}) {
         setTimeout(() => _openTrackDetail(normalized), 150);
     });
 
+    const isFav = !!(lastFavorites || []).find(f => f.track_key === track.track_key);
+    addItem(isFav ? '저장 취소' : '저장하기', () => toggleFavorite(track, null));
+
     addItem('컬렉션에 추가', () => openPlaylistPickerPanel(track));
 
     addItem('코멘트 달기', () => openCommentPanel(track));
