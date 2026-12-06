@@ -3203,17 +3203,24 @@ body > .loading-indicator {
     100% { transform: scale(1) translateY(0); opacity: 1; }
 }
 
-/* drag bar 영역 */
+/* 상단 바: 이름 입력 (왼쪽) + drag handle (오른쪽/가운데) */
+.ct-top-bar {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px 4px 14px;
+    gap: 8px;
+}
+
+/* drag bar — 이제 top-bar 안의 오른쪽 버튼 */
 .ct-drag-bar {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 100%;
+    flex: 1;
     height: 20px;
     background: none;
     border: none;
     cursor: pointer;
-    flex-shrink: 0;
     padding: 0;
 }
 .ct-drag-handle {
@@ -3351,19 +3358,19 @@ body > .loading-indicator {
 
 /* 컬렉션 이름 입력 */
 .ct-name-input {
-    flex: 1;
-    min-width: 60px;
+    min-width: 0;
+    width: 160px;
     background: none;
     border: none;
     outline: none;
     color: var(--color-white);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 500;
     font-family: var(--font-family);
-    padding: 0 4px;
-    text-align: center;
+    padding: 0 2px;
+    text-align: left;
 }
-.ct-name-input::placeholder { color: rgba(255, 255, 255, 0.35); }
+.ct-name-input::placeholder { color: rgba(255, 255, 255, 0.28); }
 
 /* ===== Collection Tray Pill (접힌 상태) ===== */
 .ct-pill {
