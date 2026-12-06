@@ -3091,7 +3091,7 @@ body > .loading-indicator {
         font-size: 13px !important;
         padding: 8px 16px !important;
     }
-    .ct-pill { top: 8px !important; }
+    /* .ct-pill top은 JS가 동적 계산 */
 
     #searchHome {
         padding: 24px 12px 320px !important;
@@ -3375,12 +3375,12 @@ body > .loading-indicator {
 /* ===== Collection Tray Pill (접힌 상태) ===== */
 .ct-pill {
     position: fixed;
-    top: 10px;
+    top: 10px; /* JS ctPositionPill()이 동적으로 덮어씀 */
     z-index: 101;
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding: 5px 10px 5px 6px;
+    gap: 5px;
+    padding: 7px 13px 7px 8px;
     background: rgba(255, 255, 255, 0.11);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: var(--radius-pill);

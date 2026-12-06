@@ -655,6 +655,8 @@ function ctPositionPill() {
     if (!pill || !searchRow) return;
     const rect = searchRow.getBoundingClientRect();
     pill.style.left = (rect.right + 8) + 'px';
+    const pillH = pill.offsetHeight || 36;
+    pill.style.top = (rect.top + rect.height / 2 - pillH / 2) + 'px';
 }
 
 // pill 커버 썸네일 렌더
