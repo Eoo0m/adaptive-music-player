@@ -500,7 +500,7 @@ function renderMusicMap(canvas, tracks) {
             const { sx, sy } = toScreen(curPx, curPy);
             const ndx = (sx - cx) / (lw() * 0.48);
             const ndy = (sy - cy) / (lh() * 0.48);
-            const pf = Math.max(0.3, 1 - Math.sqrt(ndx*ndx+ndy*ndy) * 0.58);
+            const pf = Math.max(0.6, 1 - Math.sqrt(ndx*ndx+ndy*ndy) * 0.28);
             const size = COVER * cam.scale * pf;
             const half = size / 2;
 
