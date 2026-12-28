@@ -586,8 +586,51 @@ function _makeTrackCard(r) {
             </button>
         </div>
     `;
-    onClickOrDblClick(card, () => _openTrackDetail(r), () => openTrackOnYouTube(r));
+    onClickOrDblClick(card, () => _animateCardToDetail(card, r), () => openTrackOnYouTube(r));
     return card;
+}
+
+function _animateCardToDetail(card, track) {
+    const coverEl = card.querySelector('img');
+    if (!coverEl) { _openTrackDetail(track); return; }
+
+    const rect = card.getBoundingClientRect();
+    const clone = document.createElement('div');
+    clone.style.cssText = `
+        position:fixed;
+        left:${rect.left}px; top:${rect.top}px;
+        width:${rect.width}px; height:${rect.height}px;
+        border-radius:12px;
+        overflow:hidden;
+        z-index:9999;
+        pointer-events:none;
+        transition:left .32s cubic-bezier(.4,0,.2,1),top .32s cubic-bezier(.4,0,.2,1),width .32s cubic-bezier(.4,0,.2,1),height .32s cubic-bezier(.4,0,.2,1),border-radius .32s,opacity .25s;
+        box-shadow:0 8px 40px rgba(0,0,0,0.25);
+    `;
+    const img = document.createElement('img');
+    img.src = coverEl.src;
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+    clone.appendChild(img);
+    document.body.appendChild(clone);
+
+    // 목표: 화면 중앙 정사각형으로 확대
+    const size = Math.min(window.innerWidth, window.innerHeight) * 0.55;
+    const tx = (window.innerWidth - size) / 2;
+    const ty = (window.innerHeight - size) / 2;
+
+    requestAnimationFrame(() => {
+        clone.style.left = tx + 'px';
+        clone.style.top = ty + 'px';
+        clone.style.width = size + 'px';
+        clone.style.height = size + 'px';
+        clone.style.borderRadius = '20px';
+    });
+
+    setTimeout(() => {
+        clone.style.opacity = '0';
+        _openTrackDetail(track);
+        setTimeout(() => clone.remove(), 250);
+    }, 320);
 }
 
 function _toggleFavCard(btn, trackKey) {
