@@ -2441,6 +2441,7 @@ body {
     height: 116px;
     box-sizing: border-box;
     flex-shrink: 0;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.13), 0 1px 3px rgba(0,0,0,0.08);
 }
 .query-suggest-cover-stack {
     position: absolute;
