@@ -594,43 +594,42 @@ function _animateCardToDetail(card, track) {
     const coverEl = card.querySelector('img');
     if (!coverEl) { _openTrackDetail(track); return; }
 
-    const rect = card.getBoundingClientRect();
+    const from = card.getBoundingClientRect();
+
+    // 패널 열기 (숨긴 상태로 먼저 렌더)
+    _openTrackDetail(track);
+
+    // 패널 커버 목표 위치 계산 (패널 padding 40px + heroCard padding 16px)
+    const panel = document.getElementById('trackDetailPanel');
+    const panelRect = panel ? panel.getBoundingClientRect() : null;
+    const toSize = 72;
+    const toLeft = panelRect ? panelRect.left + 40 + 16 : from.left;
+    // backBtn(약 40px) + heroCard padding(16px) + selectedDiv margin 계산
+    const toTop = panelRect ? panelRect.top + 40 + 16 + 40 : from.top;
+
+    // 클론 생성 — 카드 원래 위치에서 시작
     const clone = document.createElement('div');
-    clone.style.cssText = `
-        position:fixed;
-        left:${rect.left}px; top:${rect.top}px;
-        width:${rect.width}px; height:${rect.height}px;
-        border-radius:12px;
-        overflow:hidden;
-        z-index:9999;
-        pointer-events:none;
-        transition:left .32s cubic-bezier(.4,0,.2,1),top .32s cubic-bezier(.4,0,.2,1),width .32s cubic-bezier(.4,0,.2,1),height .32s cubic-bezier(.4,0,.2,1),border-radius .32s,opacity .25s;
-        box-shadow:0 8px 40px rgba(0,0,0,0.25);
-    `;
+    clone.style.cssText = `position:fixed;left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;border-radius:12px;overflow:hidden;z-index:99999;pointer-events:none;will-change:transform,opacity;`;
     const img = document.createElement('img');
     img.src = coverEl.src;
     img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
     clone.appendChild(img);
     document.body.appendChild(clone);
 
-    // 목표: 화면 중앙 정사각형으로 확대
-    const size = Math.min(window.innerWidth, window.innerHeight) * 0.55;
-    const tx = (window.innerWidth - size) / 2;
-    const ty = (window.innerHeight - size) / 2;
-
+    // FLIP: 목표 위치/크기로 애니메이션
     requestAnimationFrame(() => {
-        clone.style.left = tx + 'px';
-        clone.style.top = ty + 'px';
-        clone.style.width = size + 'px';
-        clone.style.height = size + 'px';
-        clone.style.borderRadius = '20px';
+        requestAnimationFrame(() => {
+            const scaleX = toSize / from.width;
+            const scaleY = toSize / from.height;
+            const dx = toLeft - from.left - from.width / 2 + toSize / 2;
+            const dy = toTop - from.top - from.height / 2 + toSize / 2;
+            clone.style.transition = 'transform .35s cubic-bezier(.4,0,.2,1), opacity .25s .2s';
+            clone.style.transform = `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`;
+            clone.style.opacity = '0';
+        });
     });
 
-    setTimeout(() => {
-        clone.style.opacity = '0';
-        _openTrackDetail(track);
-        setTimeout(() => clone.remove(), 250);
-    }, 320);
+    setTimeout(() => clone.remove(), 600);
 }
 
 function _toggleFavCard(btn, trackKey) {
