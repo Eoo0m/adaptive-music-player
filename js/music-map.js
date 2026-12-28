@@ -1,4 +1,4 @@
-// ===== Music Map (v20261228d) =====
+// ===== Music Map (v20261228e) =====
 
 window._mapRefresh = async function() {
     if (!authToken) { alert('로그인이 필요합니다.'); return; }
@@ -594,7 +594,7 @@ function renderMusicMap(canvas, tracks) {
     const _dotsBtn = document.createElement('button');
     _dotsBtn.className = 'cover-action-btn track-dots-btn';
     // % 기반 위치: 커버 크기가 원근효과로 변해도 비례 유지
-    _dotsBtn.style.cssText = 'position:absolute;pointer-events:auto;opacity:1;bottom:8%;left:8%;top:auto;right:auto;';
+    _dotsBtn.style.cssText = 'position:absolute;pointer-events:auto;opacity:1;bottom:8%;left:8%;top:auto;right:auto;box-sizing:border-box;';
     _dotsBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>`;
     _dotsBtn.onclick = e => {
         e.stopPropagation();
@@ -603,7 +603,7 @@ function renderMusicMap(canvas, tracks) {
 
     const _playBtn = document.createElement('button');
     _playBtn.className = 'cover-action-btn';
-    _playBtn.style.cssText = 'position:absolute;pointer-events:auto;opacity:1;top:8%;right:8%;padding:9px;';
+    _playBtn.style.cssText = 'position:absolute;pointer-events:auto;opacity:1;top:8%;right:8%;box-sizing:border-box;';
     _playBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>`;
     _playBtn.onclick = e => {
         e.stopPropagation();
@@ -626,6 +626,16 @@ function renderMusicMap(canvas, tracks) {
         _hoverOverlay.style.transform = `translate(${x}px,${y}px)`;
         _hoverOverlay.style.width  = size + 'px';
         _hoverOverlay.style.height = size + 'px';
+        // 버튼/아이콘 크기를 커버 크기에 비례
+        const btnSize = Math.round(Math.max(20, size * 0.28));
+        const iconSize = Math.round(Math.max(10, btnSize * 0.55));
+        const pad = Math.round(Math.max(4, btnSize * 0.22));
+        [_dotsBtn, _playBtn].forEach(btn => {
+            btn.style.width  = btnSize + 'px';
+            btn.style.height = btnSize + 'px';
+            btn.style.padding = pad + 'px';
+            btn.querySelectorAll('svg').forEach(s => { s.setAttribute('width', iconSize); s.setAttribute('height', iconSize); });
+        });
         if (_hoverOverlay.style.display === 'none') _hoverOverlay.style.display = 'block';
         _mapHoverTrack = item.track;
     }
