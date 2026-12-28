@@ -880,11 +880,10 @@ function renderSearchMap(canvas, tracks, overlay) {
     if (_searchMapLoopDestroy) { _searchMapLoopDestroy(); _searchMapLoopDestroy = null; }
 
     // 커버 고정 크기 (줌 없음)
-    const COVER = 130, GAP = 56, LABEL_H = 48;
-    // 교차식(brick) 배치: 열 간격, 행 간격
-    const STEP = COVER + GAP;          // 수평 간격
-    const VSTEP = COVER + GAP;         // 수직 간격 (라벨 없이 정사각형에 가깝게)
-    const BRICK_OFFSET = STEP / 2;     // 홀수 행은 오른쪽으로 반 칸
+    const COVER = 120, GAP = 48, LABEL_H = 36;
+    const STEP = COVER + GAP;                    // 수평 간격
+    const VSTEP = COVER + LABEL_H + GAP;         // 수직 간격: 커버 + 텍스트 + 여백
+    const BRICK_OFFSET = STEP / 2;               // 홀수 행 오른쪽 반 칸
 
     const dpr = window.devicePixelRatio || 1;
     const sbody = document.getElementById('searchBody');
@@ -1142,11 +1141,12 @@ function renderSearchMap(canvas, tracks, overlay) {
             // 하단 그라디언트 + 흰 글씨 (커버 안)
             const txtAlpha = Math.min(1, Math.max(0, (animT - 0.6) / 0.4)) * e;
             if (txtAlpha > 0) {
-                const lblSz = Math.max(10, size * 0.115);
-                const gradH = size * 0.55;
+                const lblSz = 11;
+                const artistSz = 10;
+                const gradH = size * 0.5;
                 const grad = ctx.createLinearGradient(0, half - gradH, 0, half);
                 grad.addColorStop(0, 'rgba(0,0,0,0)');
-                grad.addColorStop(1, 'rgba(0,0,0,0.72)');
+                grad.addColorStop(1, 'rgba(0,0,0,0.65)');
                 ctx.fillStyle = grad;
                 ctx.fillRect(-half, half - gradH, size, gradH);
 
@@ -1154,10 +1154,10 @@ function renderSearchMap(canvas, tracks, overlay) {
                 ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
                 ctx.font = `600 ${lblSz}px -apple-system,sans-serif`;
                 ctx.fillStyle = 'rgba(255,255,255,0.95)';
-                ctx.fillText(truncCached(ctx, track.title||track.track_name, size*0.88, track.track_key+'t'), 0, half - lblSz * 0.5 - 2);
-                ctx.font = `${lblSz * 0.85}px -apple-system,sans-serif`;
-                ctx.fillStyle = 'rgba(255,255,255,0.6)';
-                ctx.fillText(truncCached(ctx, track.artist, size*0.88, track.track_key+'a'), 0, half - 4);
+                ctx.fillText(truncCached(ctx, track.title||track.track_name, size*0.86, track.track_key+'t'), 0, half - artistSz - 5);
+                ctx.font = `${artistSz}px -apple-system,sans-serif`;
+                ctx.fillStyle = 'rgba(255,255,255,0.58)';
+                ctx.fillText(truncCached(ctx, track.artist, size*0.86, track.track_key+'a'), 0, half - 5);
             }
 
             if (isHov) { ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(-half,-half,size,size); }
