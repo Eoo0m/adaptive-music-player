@@ -231,8 +231,11 @@ function renderMusicMap(canvas, tracks) {
         const row = track.grid_row ?? track.y ?? 0;
         const px = col * STEP - colOffset * STEP;
         const py = row * VSTEP - rowOffset * VSTEP;
-        const spread = 2.5;
-        return { track, col, row, px, py, apx: px * spread, apy: py * spread, animT: 0 };
+        const spread = 5.0;
+        // 중앙 가까울수록 먼저 등장 (거리 기반 딜레이)
+        const dist = Math.sqrt(px * px + py * py);
+        const delay = Math.min(0.55, dist / 4000);
+        return { track, col, row, px, py, apx: px * spread, apy: py * spread, animT: -delay };
     });
 
     // 점유 셀 추적
@@ -398,7 +401,7 @@ function renderMusicMap(canvas, tracks) {
             img.src = t.cover_image_url;
         });
     })).then(() => {
-        for (const item of grid) item.animT = 0;
+        // animT는 이미 딜레이값(-delay)으로 초기화됨 — 그대로 유지
         _mapLoopDestroy = () => {
             destroyed = true;
             window.removeEventListener('mousemove', onMouseMove);
@@ -476,7 +479,7 @@ function renderMusicMap(canvas, tracks) {
         cam.y += (cam.ty - cam.y) * 0.22;
 
         for (const item of grid) {
-            if (item.animT < 1) item.animT = Math.min(1, item.animT + 0.014);
+            if (item.animT < 1) item.animT = Math.min(1, item.animT + 0.009);
         }
 
         ctx.clearRect(0, 0, lw(), lh());
@@ -494,6 +497,7 @@ function renderMusicMap(canvas, tracks) {
 
         for (const item of drawOrder) {
             const { track, px, py, apx, apy, animT } = item;
+            if (animT <= 0) continue; // 딜레이 중
             const e = 1 - Math.pow(1 - animT, 3);
             const curPx = apx + (px - apx) * e;
             const curPy = apy + (py - apy) * e;
@@ -501,7 +505,9 @@ function renderMusicMap(canvas, tracks) {
             const ndx = (sx - cx) / (lw() * 0.48);
             const ndy = (sy - cy) / (lh() * 0.48);
             const pf = Math.max(0.3, 1 - Math.sqrt(ndx*ndx+ndy*ndy) * 0.58);
-            const size = COVER * cam.scale * pf;
+            // 등장 시 scale 0.4 → 1 (튀어오르는 느낌)
+            const scaleFactor = 0.4 + 0.6 * e;
+            const size = COVER * cam.scale * pf * scaleFactor;
             const half = size / 2;
 
             item.screenX = sx; item.screenY = sy; item.screenHalf = half;
