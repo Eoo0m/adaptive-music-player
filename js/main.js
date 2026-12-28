@@ -1,10 +1,10 @@
 // ===== Logo Animation Replay =====
 function _replayLogoAnim(btn) {
-    const petal = btn.querySelector('.logo-petal');
-    if (!petal) return;
-    petal.classList.remove('petal-anim');
-    void petal.offsetWidth; // reflow로 애니메이션 리셋
-    petal.classList.add('petal-anim');
+    const svg = btn.querySelector('svg');
+    if (!svg) return;
+    svg.classList.remove('logo-bounce');
+    void svg.offsetWidth;
+    svg.classList.add('logo-bounce');
 }
 
 // ===== Tab Navigation =====
