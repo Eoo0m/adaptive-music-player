@@ -561,8 +561,9 @@ function renderMusicMap(canvas, tracks) {
             }
         }
 
-        // hover 버튼 맨 마지막에 그리기 (다른 모든 요소 위)
-        if (hoveredItem && !hoveredItem.isGhost) _drawHoverButtons(hoveredItem);
+        // hover DOM 오버레이 위치 업데이트
+        if (hoveredItem && !hoveredItem.isGhost) _positionHoverOverlay(hoveredItem);
+        else _hideHoverOverlay();
     }
 
     const newWrap = canvas.parentElement;
@@ -587,53 +588,54 @@ function renderMusicMap(canvas, tracks) {
     // 클릭 판정은 mouseup에서 좌표로 직접 계산
     let _mapHoverTrack = null;
 
-    function _drawHoverButtons(item) {
-        if (!item || item.isGhost) return;
+    // ── DOM 호버 오버레이 (검색탭 cover-action-btn 재사용) ──
+    const _hoverOverlay = document.createElement('div');
+    _hoverOverlay.style.cssText = 'position:fixed;pointer-events:none;z-index:200;display:none;';
+    document.body.appendChild(_hoverOverlay);
+
+    let _hoverOverlayTrackKey = null;
+
+    const _dotsBtn = document.createElement('button');
+    _dotsBtn.className = 'cover-action-btn track-dots-btn';
+    _dotsBtn.style.cssText = 'position:absolute;pointer-events:auto;opacity:1;';
+    _dotsBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>`;
+    _dotsBtn.onclick = e => {
+        e.stopPropagation();
+        if (_mapHoverTrack) _openTrackMenu(e, _mapHoverTrack, _dotsBtn, {});
+    };
+
+    const _playBtn = document.createElement('button');
+    _playBtn.className = 'cover-action-btn';
+    _playBtn.style.cssText = 'position:absolute;pointer-events:auto;opacity:1;top:6px;right:6px;padding:9px;';
+    _playBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>`;
+    _playBtn.onclick = e => {
+        e.stopPropagation();
+        if (_mapHoverTrack) {
+            if (playerCurrentTrack && playerCurrentTrack.track_key === _mapHoverTrack.track_key) playerTogglePlayPause();
+            else playWithAppleMusic(_mapHoverTrack);
+        }
+    };
+
+    _hoverOverlay.appendChild(_dotsBtn);
+    _hoverOverlay.appendChild(_playBtn);
+
+    function _positionHoverOverlay(item) {
         const { screenX: sx, screenY: sy, screenHalf: half } = item;
         if (!sx) return;
         const size = half * 2;
+        _hoverOverlay.style.display = 'block';
+        _hoverOverlay.style.left = (sx - half) + 'px';
+        _hoverOverlay.style.top  = (sy - half) + 'px';
+        _hoverOverlay.style.width  = size + 'px';
+        _hoverOverlay.style.height = size + 'px';
+        // dots: 왼쪽 하단 (track-dots-btn CSS와 동일: bottom:6px left:6px)
+        _dotsBtn.style.bottom = '6px'; _dotsBtn.style.left = '6px'; _dotsBtn.style.top = 'auto'; _dotsBtn.style.right = 'auto';
+        _mapHoverTrack = item.track;
+    }
 
-        const btnR = Math.max(14, size * 0.13);
-        const pad = size * 0.08; // 커버 모서리 기준 동일 여백
-        const btnBg = 'rgba(100,100,100,0.55)';
-
-        function drawCircleBtn(cx, cy) {
-            ctx.save();
-            ctx.fillStyle = btnBg;
-            ctx.beginPath(); ctx.arc(cx, cy, btnR, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
-        }
-
-        // ── 오른쪽 상단: 재생 ──
-        const playCx = sx + half - pad - btnR;
-        const playCy = sy - half + pad + btnR;
-        drawCircleBtn(playCx, playCy);
-        ctx.save();
-        ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        const ts = btnR * 0.38;
-        ctx.beginPath();
-        ctx.moveTo(playCx - ts * 0.5, playCy - ts);
-        ctx.lineTo(playCx + ts, playCy);
-        ctx.lineTo(playCx - ts * 0.5, playCy + ts);
-        ctx.closePath(); ctx.fill();
-        ctx.restore();
-
-        // ── 왼쪽 하단: dots (세로 3개, 검색탭과 동일) ──
-        const dotsCx = sx - half + pad + btnR;
-        const dotsCy = sy + half - pad - btnR;
-        drawCircleBtn(dotsCx, dotsCy);
-        const dotR = Math.max(1.5, btnR * 0.13);
-        ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        [-1, 0, 1].forEach(i => {
-            ctx.beginPath();
-            ctx.arc(dotsCx, dotsCy + i * dotR * 2.8, dotR, 0, Math.PI * 2);
-            ctx.fill();
-        });
-
-        // 클릭 판정용 영역
-        item._btnPlayRect  = { x: playCx - btnR, y: playCy - btnR, w: btnR*2, h: btnR*2 };
-        item._btnDotsRect  = { x: dotsCx - btnR, y: dotsCy - btnR, w: btnR*2, h: btnR*2 };
-        item._btnHeartRect = null;
+    function _hideHoverOverlay() {
+        _hoverOverlay.style.display = 'none';
+        _mapHoverTrack = null;
     }
 
     function _rectHit(rect, cx, cy) {
@@ -641,7 +643,8 @@ function renderMusicMap(canvas, tracks) {
     }
 
     function _updateHoverOverlay(item) {
-        _mapHoverTrack = (item && !item.isGhost) ? item.track : null;
+        if (item && !item.isGhost) { _mapHoverTrack = item.track; _positionHoverOverlay(item); }
+        else _hideHoverOverlay();
     }
 
     const onMapDestroy = () => {};
@@ -717,34 +720,17 @@ function renderMusicMap(canvas, tracks) {
             const item = clickDownItem;
             clickDownItem = null;
             if (item && !item.isGhost) {
-                const rect = canvas.getBoundingClientRect();
-                const cx = e.clientX - rect.left;
-                const cy = e.clientY - rect.top;
-                if (item._btnPlayRect && _rectHit(item._btnPlayRect, cx, cy)) {
-                    if (playerCurrentTrack && playerCurrentTrack.track_key === item.track.track_key) {
-                        playerTogglePlayPause();
-                    } else {
-                        playWithAppleMusic(item.track);
-                    }
-                } else if (item._btnHeartRect && _rectHit(item._btnHeartRect, cx, cy)) {
-                    toggleFavorite(item.track, null).then(() => {
-                        item.track.is_favorite = !!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key);
-                    });
-                } else if (item._btnDotsRect && _rectHit(item._btnDotsRect, cx, cy)) {
-                    const fakeEl = { getBoundingClientRect: () => ({ left: e.clientX, top: e.clientY, right: e.clientX, bottom: e.clientY, width: 0, height: 0 }) };
-                    _openTrackMenu(e, item.track, fakeEl, {});
-                } else {
-                    // 더블클릭이 올 수 있으므로 짧게 대기 후 추천 확장
-                    clearTimeout(_singleClickTimer);
-                    const _item = item;
-                    _singleClickTimer = setTimeout(() => {
-                        cam.tx = lw()/2 - _item.px*cam.scale;
-                        cam.ty = lh()/2 - _item.py*cam.scale;
-                        cam.x = cam.tx;
-                        cam.y = cam.ty;
-                        _expandWithRecommend(_item);
-                    }, 230);
-                }
+                // 더블클릭이 올 수 있으므로 짧게 대기 후 추천 확장
+                // (버튼 클릭은 DOM 오버레이에서 처리)
+                clearTimeout(_singleClickTimer);
+                const _item = item;
+                _singleClickTimer = setTimeout(() => {
+                    cam.tx = lw()/2 - _item.px*cam.scale;
+                    cam.ty = lh()/2 - _item.py*cam.scale;
+                    cam.x = cam.tx;
+                    cam.y = cam.ty;
+                    _expandWithRecommend(_item);
+                }, 230);
             }
             selectedItem = null;
             if (window._closeMapSearchIfOpen) window._closeMapSearchIfOpen();
