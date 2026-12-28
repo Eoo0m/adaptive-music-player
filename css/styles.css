@@ -2056,12 +2056,12 @@ body {
 .track-dots-menu {
     position: fixed;
     z-index: var(--z-panel);
-    background: rgba(28,28,38,.97);
-    border: 1px solid var(--color-border-default);
+    background: var(--color-bg);
+    border: 1px solid var(--color-surface-4);
     border-radius: var(--radius-2xl);
     padding: 6px;
     min-width: 180px;
-    box-shadow: 0 12px 40px var(--color-overlay-mid);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.07);
     backdrop-filter: blur(16px);
 }
 .track-dots-menu-item {
@@ -2813,7 +2813,7 @@ body > .loading-indicator {
 .track-detail-similar-grid {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
-    gap: 8px;
+    gap: 10px;
 }
 .search-result-row {
     display: flex;
@@ -3995,6 +3995,7 @@ body > .loading-indicator {
     aspect-ratio: 1;
     background: var(--color-bg-dark);
     transition: transform .15s;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.14), 0 1px 4px rgba(0,0,0,0.09);
 }
 .search-grid-card:hover { transform: scale(1.03); }
 .search-grid-cover {

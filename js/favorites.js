@@ -463,11 +463,11 @@ function _makePlSection(savedPlaylists) {
         const PAGE_SIZE = _favRowSize();
 
         const row = document.createElement('div');
-        row.style.cssText = 'width:100%;border-radius:14px;border:1px solid rgba(0,0,0,0.09);margin-bottom:10px;overflow:hidden;transition:border-color .25s;background:#f5f3ee;';
+        row.style.cssText = 'width:100%;border-radius:14px;border:1px solid rgba(0,0,0,0.09);margin-bottom:10px;overflow:hidden;transition:border-color .25s;background:rgba(0,0,0,0.09);';
 
         // 헤더 카드
         const card = document.createElement('div');
-        card.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:12px 14px 12px 16px;background:#f5f3ee;box-sizing:border-box;';
+        card.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:12px 14px 12px 16px;background:rgba(0,0,0,0.09);box-sizing:border-box;';
 
         // 상단 행: 이름/곡수 + 버튼들
         const topRow = document.createElement('div');
@@ -570,7 +570,7 @@ function _makePlSection(savedPlaylists) {
 
         // 확장 영역
         const expandWrap = document.createElement('div');
-        expandWrap.style.cssText = 'max-height:0;overflow:hidden;transition:max-height .35s cubic-bezier(.4,0,.2,1);background:#ede9e0;';
+        expandWrap.style.cssText = 'max-height:0;overflow:hidden;transition:max-height .35s cubic-bezier(.4,0,.2,1);background:rgba(0,0,0,0.09);';
         const innerPad = document.createElement('div');
         innerPad.style.cssText = 'padding:12px 14px 14px;';
         expandWrap.appendChild(innerPad);
