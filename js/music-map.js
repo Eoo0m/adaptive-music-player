@@ -1,4 +1,4 @@
-// ===== Music Map (v20261228c) =====
+// ===== Music Map (v20261228d) =====
 
 window._mapRefresh = async function() {
     if (!authToken) { alert('로그인이 필요합니다.'); return; }
@@ -561,9 +561,8 @@ function renderMusicMap(canvas, tracks) {
             }
         }
 
-        // hover DOM 오버레이 위치 업데이트 (오버레이 위에 마우스가 있으면 숨기지 않음)
+        // 호버 오버레이 위치: 드래그 중 커버가 이동하면 오버레이도 따라 이동
         if (hoveredItem && !hoveredItem.isGhost) _positionHoverOverlay(hoveredItem);
-        else if (!_overlayHovered) _hideHoverOverlay();
     }
 
     const newWrap = canvas.parentElement;
@@ -583,20 +582,14 @@ function renderMusicMap(canvas, tracks) {
 
     const mapTooltip = document.getElementById('mapTooltip');
 
-    // ── hover 버튼 영역 (canvas draw, DOM 없음) ───────────────────────────────
-    // hover 중인 아이템의 하단에 하트/dots 버튼을 canvas에 직접 그림
-    // 클릭 판정은 mouseup에서 좌표로 직접 계산
     let _mapHoverTrack = null;
 
     // ── DOM 호버 오버레이 ──
     const _hoverOverlay = document.createElement('div');
-    _hoverOverlay.style.cssText = 'position:fixed;left:0;top:0;pointer-events:auto;z-index:200;display:none;will-change:transform,width,height;';
+    _hoverOverlay.style.cssText = 'position:fixed;left:0;top:0;pointer-events:auto;z-index:200;display:none;';
     document.body.appendChild(_hoverOverlay);
 
-    // 오버레이 위에 마우스가 있는지 추적 → canvas mouseleave 오발화 방지
-    let _overlayHovered = false;
-    _hoverOverlay.addEventListener('mouseenter', () => { _overlayHovered = true; });
-    _hoverOverlay.addEventListener('mouseleave', () => { _overlayHovered = false; _hideHoverOverlay(); });
+    _hoverOverlay.addEventListener('mouseleave', () => { _hideHoverOverlay(); });
 
     const _dotsBtn = document.createElement('button');
     _dotsBtn.className = 'cover-action-btn track-dots-btn';
@@ -647,8 +640,8 @@ function renderMusicMap(canvas, tracks) {
     }
 
     function _updateHoverOverlay(item) {
-        if (item && !item.isGhost) { _mapHoverTrack = item.track; _positionHoverOverlay(item); }
-        else if (!_overlayHovered) _hideHoverOverlay();
+        if (item && !item.isGhost) { _positionHoverOverlay(item); }
+        else _hideHoverOverlay();
     }
 
     const onMapDestroy = () => {};
@@ -704,7 +697,7 @@ function renderMusicMap(canvas, tracks) {
             } else mapTooltip.style.display='none';
         }
     });
-    canvas.addEventListener('mouseleave', () => { mousePos={x:-1,y:-1}; hoveredItem=null; if (mapTooltip) mapTooltip.style.display='none'; if (!_overlayHovered) _hideHoverOverlay(); });
+    canvas.addEventListener('mouseleave', () => { mousePos={x:-1,y:-1}; hoveredItem=null; if (mapTooltip) mapTooltip.style.display='none'; });
     let clickDownItem = null;
     let _singleClickTimer = null;
     canvas.onmousedown = e => {
