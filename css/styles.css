@@ -48,21 +48,25 @@ body {
 .login-logo { animation: logoOpIn 0.5s ease-out 0.1s both; }
 #sidebarLogoSvg { animation: logoOpIn 0.4s ease-out both; }
 
-@keyframes logoPulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.18); }
-}
-#sidebarLogoSvg.logo-playing {
-    animation: logoPulse 1.6s ease-in-out infinite;
+/* 꽃잎 scaleY 애니메이션 — transform-box:fill-box로 path 자체 중심 기준 */
+.logo-petal {
+    transform-box: fill-box;
     transform-origin: center;
 }
-@keyframes logoBounce {
-    0%, 100% { transform: scale(1); }
-    40% { transform: scale(1.2); }
-    70% { transform: scale(0.92); }
+@keyframes logoPetalPulse {
+    0%, 100% { transform: scaleY(1); }
+    40%       { transform: scaleY(1.18); }
+    70%       { transform: scaleY(0.94); }
 }
-#sidebarLogoSvg.logo-bounce {
-    animation: logoBounce 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+@keyframes logoPetalLoop {
+    0%, 100% { transform: scaleY(1); }
+    50%      { transform: scaleY(1.12); }
+}
+.logo-petal.petal-anim {
+    animation: logoPetalPulse 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+#sidebarLogoSvg.logo-playing .logo-petal {
+    animation: logoPetalLoop 1.6s ease-in-out infinite;
 }
 
 .login-title {

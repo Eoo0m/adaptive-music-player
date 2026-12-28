@@ -632,7 +632,8 @@ function renderMusicMap(canvas, tracks) {
         _hoverOverlay.style.top    = (rect.top  + sy - half) + 'px';
         _hoverOverlay.style.width  = size + 'px';
         _hoverOverlay.style.height = size + 'px';
-        _hoverOverlay.style.display = 'block';
+        // display는 처음 보일 때만 변경 — 매 프레임 토글 방지
+        if (_hoverOverlay.style.display === 'none') _hoverOverlay.style.display = 'block';
         _mapHoverTrack = item.track;
     }
 
