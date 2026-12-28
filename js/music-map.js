@@ -1138,24 +1138,30 @@ function renderSearchMap(canvas, tracks, overlay) {
             ctx.beginPath(); roundRect(ctx,-half,-half,size,size,r); ctx.clip();
             if (img) { ctx.drawImage(img,-half,-half,size,size); }
             else { ctx.fillStyle='#e8e8e4'; ctx.fill(); }
-            if (isHov) { ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(-half,-half,size,size); }
-            ctx.restore();
 
-            // 커버 아래 검정 글씨
+            // 하단 그라디언트 + 흰 글씨 (커버 안)
             const txtAlpha = Math.min(1, Math.max(0, (animT - 0.6) / 0.4)) * e;
             if (txtAlpha > 0) {
                 const lblSz = Math.max(10, size * 0.115);
-                ctx.save();
+                const gradH = size * 0.55;
+                const grad = ctx.createLinearGradient(0, half - gradH, 0, half);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(1, 'rgba(0,0,0,0.72)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(-half, half - gradH, size, gradH);
+
                 ctx.globalAlpha = txtAlpha;
-                ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
                 ctx.font = `600 ${lblSz}px -apple-system,sans-serif`;
-                ctx.fillStyle = 'rgba(0,0,0,0.82)';
-                ctx.fillText(truncCached(ctx, track.title||track.track_name, size*0.95, track.track_key+'t'), sx, sy + half + 6);
+                ctx.fillStyle = 'rgba(255,255,255,0.95)';
+                ctx.fillText(truncCached(ctx, track.title||track.track_name, size*0.88, track.track_key+'t'), 0, half - lblSz * 0.5 - 2);
                 ctx.font = `${lblSz * 0.85}px -apple-system,sans-serif`;
-                ctx.fillStyle = 'rgba(0,0,0,0.42)';
-                ctx.fillText(truncCached(ctx, track.artist, size*0.95, track.track_key+'a'), sx, sy + half + 6 + lblSz + 2);
-                ctx.restore();
+                ctx.fillStyle = 'rgba(255,255,255,0.6)';
+                ctx.fillText(truncCached(ctx, track.artist, size*0.88, track.track_key+'a'), 0, half - 4);
             }
+
+            if (isHov) { ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(-half,-half,size,size); }
+            ctx.restore();
 
             if (isHov) {
                 ctx.save(); ctx.translate(sx,sy);
