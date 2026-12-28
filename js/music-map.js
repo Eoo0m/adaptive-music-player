@@ -1,4 +1,4 @@
-// ===== Music Map =====
+// ===== Music Map (v20261230d) =====
 
 window._mapRefresh = async function() {
     if (!authToken) { alert('로그인이 필요합니다.'); return; }

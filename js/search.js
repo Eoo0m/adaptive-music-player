@@ -824,12 +824,16 @@ async function _openTrackDetail(track, skipNav = false) {
 
     panel.innerHTML = '';
 
+    // 히어로 카드 wrapper (뒤로 + selectedDiv + commentRow 묶음)
+    const heroCard = document.createElement('div');
+    heroCard.className = 'track-detail-hero-card';
+
     // 뒤로가기 버튼
     const backBtn = document.createElement('button');
     backBtn.className = 'track-detail-back';
     backBtn.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg> 뒤로`;
     backBtn.addEventListener('click', () => _navPop());
-    panel.appendChild(backBtn);
+    heroCard.appendChild(backBtn);
 
     // 선택된 트랙
     const selectedDiv = document.createElement('div');
@@ -871,10 +875,6 @@ async function _openTrackDetail(track, skipNav = false) {
 
 
     selectedDiv.appendChild(btnGroup);
-
-    // 히어로 카드 wrapper (selectedDiv + commentRow 묶음)
-    const heroCard = document.createElement('div');
-    heroCard.className = 'track-detail-hero-card';
     heroCard.appendChild(selectedDiv);
 
     // 코멘트 입력 행
