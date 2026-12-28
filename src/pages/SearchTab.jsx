@@ -54,71 +54,92 @@ export function SearchTab({ hidden }) {
 
     return (
         <>
-            {/* 검색창 — vanilla의 .search-interface */}
+            {/* 검색창 */}
             <div className={`search-interface${hidden ? ' hidden' : ''}`} id="initialSongInput">
                 <div className="search-section">
                     <div className="search-row">
                         <input
                             ref={inputRef}
+                            type="text"
                             className="search-input"
-                            placeholder="곡, 아티스트, 무드 검색"
+                            id="searchInput"
+                            placeholder="곡/아티스트/분위기 검색"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
                         />
-                        {query && (
-                            <button className="search-clear-btn" onClick={() => setQuery('')}>✕</button>
-                        )}
+                        <button
+                            className={`search-clear-btn${query ? '' : ' hidden'}`}
+                            id="searchClearBtn"
+                            onClick={() => setQuery('')}
+                        >
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
             </div>
 
-            {/* 결과 영역 — vanilla의 #searchBody */}
+            {/* 검색 홈/결과 */}
             <div id="searchBody" className={hidden ? 'hidden' : ''}>
+                <button className="track-detail-back hidden" id="searchBackBtnDesktop">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="15 18 9 12 15 6"/>
+                    </svg> 뒤로
+                </button>
+                <div id="searchHome">
+                    {showHome && !homeTracks.length && (
+                        <p className="search-guide-text">음악을 검색하고 저장해서<br/>취향 지도를 만들어보세요</p>
+                    )}
+                    <div className={`search-loading-dots${(!showHome || homeTracks.length > 0) ? ' hidden' : ''}`} id="searchLoadingDots">
+                        <span/><span/><span/>
+                    </div>
+                    {showHome && homeTracks.length > 0 && (
+                        <div className="search-home-grid">
+                            {homeTracks.map((track) => (
+                                <TrackCard key={track.track_key} track={track} />
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <div id="searchResults" className={results && !loading ? '' : 'hidden'}>
+                    {results && !loading && (
+                        <>
+                            {results.entity.length === 0 && results.mood.length === 0 && (
+                                <p className="search-empty">검색 결과가 없습니다.</p>
+                            )}
+                            {results.entity.length > 0 && (
+                                <>
+                                    <div className="search-section-label">검색 결과</div>
+                                    <div className="search-entity-grid">
+                                        {results.entity.map((r) => (
+                                            <TrackCard key={r.track_key} track={r} />
+                                        ))}
+                                    </div>
+                                </>
+                            )}
+                            {results.mood.length > 0 && (
+                                <>
+                                    {results.entity.length > 0 && <div className="search-results-divider" />}
+                                    <div className="search-section-label">'{results.query}' 키워드 검색 결과</div>
+                                    <div className="search-mood-grid">
+                                        {results.mood.map((r) => (
+                                            <TrackCard key={r.track_key} track={r} />
+                                        ))}
+                                    </div>
+                                </>
+                            )}
+                        </>
+                    )}
+                </div>
+
                 {loading && (
-                    <div className="search-loading-dots"><span /><span /><span /></div>
+                    <div className="search-loading-dots"><span/><span/><span/></div>
                 )}
-                {showHome && (
-                    <div id="searchHome" style={{ padding: '24px 40px' }}>
-                        {homeTracks.length > 0 ? (
-                            <div className="search-home-grid">
-                                {homeTracks.map((track) => (
-                                    <TrackCard key={track.track_key} track={track} />
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="search-loading-dots"><span /><span /><span /></div>
-                        )}
-                    </div>
-                )}
-                {results && !loading && (
-                    <div id="searchResults" style={{ padding: '24px 40px' }}>
-                        {results.entity.length === 0 && results.mood.length === 0 && (
-                            <p className="search-empty">검색 결과가 없습니다.</p>
-                        )}
-                        {results.entity.length > 0 && (
-                            <>
-                                <div className="search-section-label">검색 결과</div>
-                                <div className="search-entity-grid">
-                                    {results.entity.map((r) => (
-                                        <TrackCard key={r.track_key} track={r} />
-                                    ))}
-                                </div>
-                            </>
-                        )}
-                        {results.mood.length > 0 && (
-                            <>
-                                {results.entity.length > 0 && <div className="search-results-divider" />}
-                                <div className="search-section-label">'{results.query}' 키워드 검색 결과</div>
-                                <div className="search-mood-grid">
-                                    {results.mood.map((r) => (
-                                        <TrackCard key={r.track_key} track={r} />
-                                    ))}
-                                </div>
-                            </>
-                        )}
-                    </div>
-                )}
+
+                <div id="trackDetailPanel" className="hidden"/>
             </div>
         </>
     );

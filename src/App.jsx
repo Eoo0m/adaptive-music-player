@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useStore, API_BASE } from './store';
 import { useAuth } from './hooks/useAuth';
 import { useFavorites } from './hooks/useFavorites';
+import { fetchLatestMap } from './api';
 import { CaroLogo } from './components/CaroLogo';
 import { PlayerWidget } from './components/PlayerWidget';
 import { MusicMap } from './components/MusicMap';
@@ -83,28 +84,32 @@ function SettingsTab() {
     const { logout } = useAuth();
     return (
         <div className="settings-view" id="settingsView">
-            {currentUser && (
-                <div className="fav-profile-card">
-                    <img className="fav-profile-img" src={currentUser.profile_image_url || ''} alt="" />
-                    <div>
-                        <div className="fav-profile-name">{currentUser.display_name || ''}</div>
-                        <div className="fav-profile-email">{currentUser.email || ''}</div>
-                    </div>
+            <div className="settings-profile-card" id="settingsProfileCard">
+                <img className="settings-profile-img" id="settingsProfileImg" src={currentUser?.profile_image_url || ''} alt="" />
+                <div className="settings-profile-info">
+                    <span className="settings-profile-name" id="settingsProfileName">{currentUser?.display_name || ''}</span>
+                    <span className="settings-profile-email" id="settingsProfileEmail">{currentUser?.email || ''}</span>
                 </div>
-            )}
-            <button className="logout-btn" onClick={logout}>로그아웃</button>
+            </div>
+            <button className="settings-logout-btn" onClick={logout}>로그아웃</button>
         </div>
     );
 }
 
+
 export default function App() {
-    const { authToken, currentTab, setCurrentTab } = useStore();
+    const { authToken, currentTab, setCurrentTab, setLastMapData } = useStore();
     const [guestMode, setGuestMode] = useState(false);
     useAuth();
     const { load: loadFavorites } = useFavorites();
 
     useEffect(() => {
-        if (authToken) loadFavorites();
+        if (!authToken) return;
+        loadFavorites();
+        // 홈 그리드용 맵 데이터 프리페치
+        fetchLatestMap()
+            .then(({ map }) => { if (map?.map_data?.length > 0) setLastMapData({ tracks: map.map_data }); })
+            .catch(() => {});
     }, [authToken]);
 
     const isLoggedIn = !!(authToken || guestMode);

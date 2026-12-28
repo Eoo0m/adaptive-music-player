@@ -11,18 +11,12 @@ export function FavoritesTab() {
 
     return (
         <div className="favorites-view" id="favoritesView">
-            {currentUser && (
-                <div className="fav-profile-card" id="favProfileCard">
-                    <img className="fav-profile-img" src={currentUser.profile_image_url || ''} alt="" />
-                    <div>
-                        <div className="fav-profile-name">{currentUser.display_name || currentUser.email}</div>
-                    </div>
-                </div>
-            )}
+            <div className={`fav-profile-card${currentUser ? '' : ' hidden'}`} id="favProfileCard">
+                <img className="fav-profile-img" id="favProfileImg" src={currentUser?.profile_image_url || ''} alt="" />
+                <span className="fav-profile-name" id="favProfileName">{currentUser?.display_name || ''}</span>
+            </div>
 
-            {lastFavorites.length === 0 ? (
-                <p className="fav-empty">아직 저장한 곡이 없어요.</p>
-            ) : (
+            {lastFavorites.length > 0 && (
                 <div className="search-home-grid">
                     {lastFavorites.map((track) => (
                         <TrackCard key={track.track_key} track={track} />
