@@ -143,6 +143,8 @@ function prefetchMusicMap() {
         lastMapData = window.lastMapData = data;
         const searchHome = document.getElementById('searchHome');
         if (searchHome && searchHome.style.display !== 'none') {
+            searchHome.querySelector('.search-map-wrap')?.remove();
+            searchHome.querySelector('.search-map-overlay')?.remove();
             searchHome.querySelector('.search-home-grid')?.remove();
             if (typeof _renderSearchHomeGrid === 'function') _renderSearchHomeGrid();
         }
@@ -189,6 +191,8 @@ async function showMusicMap() {
         renderMusicMap(canvas, data.tracks);
         const searchHome = document.getElementById('searchHome');
         if (searchHome && searchHome.style.display !== 'none') {
+            searchHome.querySelector('.search-map-wrap')?.remove();
+            searchHome.querySelector('.search-map-overlay')?.remove();
             searchHome.querySelector('.search-home-grid')?.remove();
             if (typeof _renderSearchHomeGrid === 'function') _renderSearchHomeGrid();
         }
@@ -867,6 +871,461 @@ function renderMusicMap(canvas, tracks) {
         }
         pinching = false;
     }, { passive: true });
+}
+
+// ===== Search Home Map (원근 없는 균일 격자) =====
+let _searchMapLoopDestroy = null;
+
+function renderSearchMap(canvas, tracks, overlay) {
+    if (_searchMapLoopDestroy) { _searchMapLoopDestroy(); _searchMapLoopDestroy = null; }
+
+    const COVER = 130, GAP = 14, LABEL_H = 36, STEP = COVER + GAP;
+    const VSTEP = COVER + LABEL_H + GAP;
+
+    const dpr = window.devicePixelRatio || 1;
+    const setSize = () => {
+        canvas.width = canvas.offsetWidth * dpr;
+        canvas.height = canvas.offsetHeight * dpr;
+        canvas.style.width = canvas.offsetWidth + 'px';
+        canvas.style.height = canvas.offsetHeight + 'px';
+    };
+    setSize();
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const lw = () => canvas.offsetWidth;
+    const lh = () => canvas.offsetHeight;
+
+    const maxCol = Math.max(...tracks.map(t => t.grid_col ?? t.x ?? 0));
+    const maxRow = Math.max(...tracks.map(t => t.grid_row ?? t.y ?? 0));
+    let colOffset = maxCol / 2;
+    let rowOffset = maxRow / 2;
+
+    let grid = tracks.map(track => {
+        const col = track.grid_col ?? track.x ?? 0;
+        const row = track.grid_row ?? track.y ?? 0;
+        const px = col * STEP - colOffset * STEP;
+        const py = row * VSTEP - rowOffset * VSTEP;
+        return { track, col, row, px, py, animT: 0 };
+    });
+
+    const occupiedCells = new Set(grid.map(g => `${g.col},${g.row}`));
+    const loadingSeeds = new Set();
+    const images = {};
+
+    const TARGET_SCALE = window.innerWidth <= 768 ? 0.7 : 1.0;
+    const MIN_SCALE = 0.2, MAX_SCALE = 2.5;
+    const avgPx = grid.reduce((s, g) => s + g.px, 0) / grid.length;
+    const avgPy = grid.reduce((s, g) => s + g.py, 0) / grid.length;
+    const initX = lw() / 2 - avgPx * TARGET_SCALE;
+    const initY = lh() / 2 - avgPy * TARGET_SCALE;
+    let cam = { x: initX, y: initY, scale: TARGET_SCALE, tx: initX, ty: initY };
+    let destroyed = false;
+
+    const PAD = COVER * 2;
+    let camBounds = { gxMin: 0, gxMax: 0, gyMin: 0, gyMax: 0 };
+    function recalcBounds() {
+        camBounds.gxMin = Math.min(...grid.map(g=>g.px)) - PAD;
+        camBounds.gxMax = Math.max(...grid.map(g=>g.px)) + PAD;
+        camBounds.gyMin = Math.min(...grid.map(g=>g.py)) - PAD;
+        camBounds.gyMax = Math.max(...grid.map(g=>g.py)) + PAD;
+    }
+    recalcBounds();
+
+    function clampCam() {
+        const s = cam.scale, w = lw(), h = lh();
+        cam.tx = Math.max(-camBounds.gxMax * s, Math.min(w - camBounds.gxMin * s, cam.tx));
+        cam.ty = Math.max(-camBounds.gyMax * s, Math.min(h - camBounds.gyMin * s, cam.ty));
+    }
+
+    let hoveredItem = null;
+    let isDragging = false, dragStart = {x:0,y:0}, camStart = {x:0,y:0};
+    let velocity = {x:0, y:0}, lastDragPos = {x:0,y:0};
+    let drawOrder = [...grid];
+    let lastHoveredItem = null;
+
+    const truncCache = new Map();
+    let lastTruncScale = -1;
+    function truncate(ctx, text, maxW) {
+        if (!text) return '';
+        if (ctx.measureText(text).width <= maxW) return text;
+        let t = text;
+        while (t.length > 1 && ctx.measureText(t+'…').width > maxW) t = t.slice(0,-1);
+        return t+'…';
+    }
+    function truncCached(ctx, text, maxW, key) {
+        if (lastTruncScale !== cam.scale) { truncCache.clear(); lastTruncScale = cam.scale; }
+        const ckey = key + '|' + maxW.toFixed(1);
+        if (truncCache.has(ckey)) return truncCache.get(ckey);
+        const r = truncate(ctx, text, maxW);
+        truncCache.set(ckey, r);
+        return r;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+        ctx.quadraticCurveTo(x+w,y,x+w,y+r); ctx.lineTo(x+w,y+h-r);
+        ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); ctx.lineTo(x+r,y+h);
+        ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r);
+        ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+    }
+
+    function toScreen(px, py) {
+        return { sx: px * cam.scale + cam.x, sy: py * cam.scale + cam.y };
+    }
+
+    function hitTest(mx, my) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = mx - rect.left, cy = my - rect.top;
+        for (let i = grid.length-1; i >= 0; i--) {
+            const item = grid[i];
+            const { screenX: sx, screenY: sy, screenHalf: half } = item;
+            if (sx===undefined) continue;
+            if (cx>=sx-half&&cx<=sx+half&&cy>=sy-half&&cy<=sy+half) return item;
+        }
+        return null;
+    }
+
+    // 오버레이 접힘 상태
+    let overlayCollapsed = false;
+    function collapseOverlay() {
+        if (overlayCollapsed || !overlay) return;
+        overlayCollapsed = true;
+        overlay.classList.add('search-map-overlay--collapsed');
+    }
+
+    // 추천 확장 (취향지도와 동일)
+    function _spiralCells(centerCol, centerRow, count) {
+        const cells = [];
+        const visited = new Set([`${centerCol},${centerRow}`]);
+        const queue = [[centerCol, centerRow]];
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+        while (queue.length > 0 && cells.length < count) {
+            const [c, r] = queue.shift();
+            for (const [dc, dr] of dirs) {
+                const nc = c+dc, nr = r+dr;
+                const key = `${nc},${nr}`;
+                if (visited.has(key)) continue;
+                visited.add(key); queue.push([nc,nr]); cells.push([nc,nr]);
+                if (cells.length >= count) break;
+            }
+        }
+        return cells;
+    }
+
+    async function _expandWithRecommend(item) {
+        const track = item.track;
+        if (loadingSeeds.has(track.track_key)) return;
+        loadingSeeds.add(track.track_key);
+        const EXPAND = 20;
+        const emptyCells = _spiralCells(item.col, item.row, EXPAND);
+        if (!emptyCells.length) { loadingSeeds.delete(track.track_key); return; }
+        const ghostItems = emptyCells.map(([col, row]) => {
+            const px = col * STEP - colOffset * STEP;
+            const py = row * VSTEP - rowOffset * VSTEP;
+            const existIdx = grid.findIndex(g => g.col===col && g.row===row && !g.isGhost && g!==item);
+            if (existIdx !== -1) grid.splice(existIdx, 1);
+            const ghost = { track: { track_key: `__ghost_${col}_${row}`, isLoading:true, loadingPhase:Math.random() }, col, row, px, py, animT:1, isGhost:true, seedKey:track.track_key };
+            occupiedCells.add(`${col},${row}`);
+            grid.push(ghost);
+            return ghost;
+        });
+        drawOrder = [...grid];
+        recalcBounds();
+        let recTracks = [];
+        try {
+            const res = await fetch(`${API_BASE_URL}/recommend`, { method:'POST', headers:{'Content-Type':'application/json',...getAuthHeaders()}, body:JSON.stringify({track_key:track.track_key,num_recommendations:EXPAND}) });
+            if (res.ok) { const data = await res.json(); recTracks = (data.recommendations||[]).slice(0,EXPAND); }
+        } catch(e) {}
+        if (destroyed) return;
+        const favKeys = new Set((lastFavorites||[]).map(f=>f.track_key));
+        recTracks.forEach((rec,i) => {
+            const ghost = ghostItems[i]; if (!ghost) return;
+            ghost.track = {...rec, title:rec.title||rec.track, is_favorite:favKeys.has(rec.track_key), is_seed:false};
+            ghost.isGhost = false; ghost.animT = 0;
+            if (rec.cover_image_url) { const img=new Image(); img.crossOrigin='anonymous'; img.onload=()=>{images[rec.track_key]=img;}; img.onerror=()=>{images[rec.track_key]=null;}; img.src=rec.cover_image_url; }
+        });
+        ghostItems.slice(recTracks.length).forEach(ghost => { const idx=grid.indexOf(ghost); if(idx!==-1){grid.splice(idx,1);occupiedCells.delete(`${ghost.col},${ghost.row}`);}});
+        drawOrder = [...grid];
+        recalcBounds();
+        loadingSeeds.delete(track.track_key);
+    }
+
+    // 이미지 프리로드 후 루프 시작
+    Promise.all(tracks.map(t => {
+        if (!t.cover_image_url) return Promise.resolve();
+        return new Promise(resolve => {
+            const img = new Image(); img.crossOrigin='anonymous';
+            img.onload=()=>{images[t.track_key]=img;resolve();}; img.onerror=()=>{images[t.track_key]=null;resolve();}; img.src=t.cover_image_url;
+        });
+    })).then(() => {
+        for (const item of grid) item.animT = 0;
+        requestAnimationFrame(loop);
+    });
+
+    function loop() {
+        if (destroyed) return;
+        requestAnimationFrame(loop);
+        // searchHome이 숨겨지면 그리기 중단
+        const home = document.getElementById('searchHome');
+        if (!home || home.style.display === 'none') return;
+
+        if (!isDragging) {
+            cam.tx += velocity.x; cam.ty += velocity.y;
+            velocity.x *= 0.88; velocity.y *= 0.88;
+            if (Math.abs(velocity.x) < 0.1) velocity.x = 0;
+            if (Math.abs(velocity.y) < 0.1) velocity.y = 0;
+        }
+        clampCam();
+        cam.x += (cam.tx - cam.x) * 0.22;
+        cam.y += (cam.ty - cam.y) * 0.22;
+
+        for (const item of grid) {
+            if (item.animT < 1) item.animT = Math.min(1, item.animT + 0.016);
+        }
+
+        ctx.clearRect(0, 0, lw(), lh());
+
+        if (hoveredItem !== lastHoveredItem) {
+            lastHoveredItem = hoveredItem;
+            drawOrder = [...grid].sort((a,b) => {
+                const r = t => hoveredItem===t?3:t.isGhost?-1:t.track.is_seed?1:0;
+                return r(a)-r(b);
+            });
+        }
+
+        for (const item of drawOrder) {
+            const { track, px, py, animT } = item;
+            const e = 1 - Math.pow(1 - animT, 3);
+            const { sx, sy } = toScreen(px, py);
+            // 원근 없음 — 균일 크기
+            const size = COVER * cam.scale;
+            const half = size / 2;
+
+            item.screenX = sx; item.screenY = sy; item.screenHalf = half;
+            if (sx+half < 0 || sx-half > lw() || sy+half < 0 || sy-half > lh()) continue;
+
+            const r = size * 0.1;
+
+            if (item.isGhost) {
+                const shimmer = 0.3 + 0.12 * Math.sin(Date.now()/900 + item.track.loadingPhase * Math.PI * 2);
+                ctx.save(); ctx.translate(sx, sy);
+                ctx.beginPath(); roundRect(ctx,-half,-half,size,size,r); ctx.clip();
+                ctx.globalAlpha = e;
+                ctx.fillStyle = `rgba(200,200,200,${shimmer})`; ctx.fillRect(-half,-half,size,size);
+                ctx.restore();
+                continue;
+            }
+
+            const img = images[track.track_key];
+            const isHov = hoveredItem === item;
+            const isSeed = track.is_seed;
+
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.globalAlpha = e;
+            ctx.beginPath(); roundRect(ctx,-half,-half,size,size,r); ctx.clip();
+            if (img) { ctx.drawImage(img,-half,-half,size,size); }
+            else { ctx.fillStyle='#e8e8e4'; ctx.fill(); }
+            if (!isSeed && !isHov) { ctx.fillStyle='rgba(0,0,0,.12)'; ctx.fillRect(-half,-half,size,size); }
+            if (isHov) { ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(-half,-half,size,size); }
+            ctx.restore();
+
+            const txtAlpha = Math.min(1, Math.max(0, (animT - 0.6) / 0.4)) * e;
+            if (txtAlpha > 0 && size > 40) {
+                const lblSz = Math.max(10, size * 0.12);
+                const lblY = sy + half + 4;
+                ctx.save();
+                ctx.globalAlpha = txtAlpha;
+                ctx.textAlign='center'; ctx.textBaseline='top';
+                ctx.font=`600 ${lblSz}px -apple-system,sans-serif`;
+                ctx.fillStyle = isHov ? 'rgba(0,0,0,0.9)' : 'rgba(0,0,0,0.72)';
+                ctx.fillText(truncCached(ctx, track.title||track.track_name, size*1.05, track.track_key+'t'), sx, lblY);
+                ctx.font=`${lblSz*.85}px -apple-system,sans-serif`;
+                ctx.fillStyle = isHov ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.42)';
+                ctx.fillText(truncCached(ctx, track.artist, size*1.05, track.track_key+'a'), sx, lblY+lblSz+3);
+                ctx.restore();
+            }
+
+            if (isHov) {
+                ctx.save(); ctx.translate(sx,sy);
+                ctx.beginPath(); roundRect(ctx,-half,-half,size,size,r);
+                ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.lineWidth=Math.max(1.5,size*.025); ctx.stroke();
+                ctx.restore();
+                _drawSearchHoverButtons(item, size, half, r, ctx, sx, sy);
+            }
+        }
+    }
+
+    function _drawSearchHoverButtons(item, size, half, r, ctx, sx, sy) {
+        const btnH = Math.max(22, size * 0.26);
+        const btnW = size * 0.44;
+        const by = sy + half - btnH;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.beginPath();
+        // dots bg
+        ctx.moveTo(sx-half+r,by); ctx.lineTo(sx-half+btnW,by); ctx.lineTo(sx-half+btnW,by+btnH); ctx.lineTo(sx-half+r,by+btnH); ctx.quadraticCurveTo(sx-half,by+btnH,sx-half,by+btnH-r*0.6); ctx.lineTo(sx-half,by+r*0.6); ctx.quadraticCurveTo(sx-half,by,sx-half+r,by); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(sx+half-btnW,by); ctx.lineTo(sx+half-r,by); ctx.quadraticCurveTo(sx+half,by,sx+half,by+r*0.6); ctx.lineTo(sx+half,by+btnH-r*0.6); ctx.quadraticCurveTo(sx+half,by+btnH,sx+half-r,by+btnH); ctx.lineTo(sx+half-btnW,by+btnH); ctx.closePath(); ctx.fill();
+        ctx.restore();
+
+        const dotR = Math.max(1.5, size*0.025);
+        const dotCy = by+btnH/2, dotCx = sx-half+btnW/2;
+        ctx.fillStyle='rgba(255,255,255,0.9)';
+        [-1,0,1].forEach(i => { ctx.beginPath(); ctx.arc(dotCx+i*dotR*2.8,dotCy,dotR,0,Math.PI*2); ctx.fill(); });
+
+        const isFav = !!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key);
+        const hcx=sx+half-btnW/2, hcy=by+btnH/2;
+        const hs=Math.max(5,size*0.095)/12;
+        ctx.save(); ctx.translate(hcx-12*hs,hcy-12*hs); ctx.scale(hs,hs);
+        const heartPath=new Path2D('M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z');
+        if (isFav) { ctx.fillStyle='#fff'; ctx.fill(heartPath); }
+        else { ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=2/hs; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke(heartPath); }
+        ctx.restore();
+
+        const playSize=Math.max(20,size*0.28), playCx=sx+half-playSize*0.6, playCy=sy-half+playSize*0.6;
+        ctx.save(); ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(playCx,playCy,playSize*0.5,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#fff'; const ts=playSize*0.22;
+        ctx.beginPath(); ctx.moveTo(playCx-ts*0.5,playCy-ts); ctx.lineTo(playCx+ts,playCy); ctx.lineTo(playCx-ts*0.5,playCy+ts); ctx.closePath(); ctx.fill(); ctx.restore();
+
+        item._btnDotsRect  = { x:sx-half,        y:by, w:btnW, h:btnH };
+        item._btnHeartRect = { x:sx+half-btnW,   y:by, w:btnW, h:btnH };
+        item._btnPlayRect  = { x:playCx-playSize*0.5, y:playCy-playSize*0.5, w:playSize, h:playSize };
+    }
+
+    function _rectHit(rect,cx,cy) { return cx>=rect.x&&cx<=rect.x+rect.w&&cy>=rect.y&&cy<=rect.y+rect.h; }
+
+    // ── 이벤트 ──
+    let _singleClickTimer = null;
+    let clickDownItem = null;
+
+    canvas.addEventListener('mousemove', e => {
+        if (isDragging) { hoveredItem=null; canvas.style.cursor='grabbing'; return; }
+        const item=hitTest(e.clientX,e.clientY);
+        hoveredItem=item; canvas.style.cursor=item?'pointer':'grab';
+    });
+    canvas.addEventListener('mouseleave', () => { hoveredItem=null; });
+
+    canvas.onmousedown = e => {
+        isDragging=true; dragStart={x:e.clientX,y:e.clientY}; camStart={x:cam.tx,y:cam.ty};
+        lastDragPos={x:e.clientX,y:e.clientY}; velocity={x:0,y:0};
+        canvas.style.cursor='grabbing';
+        clickDownItem=hitTest(e.clientX,e.clientY);
+        collapseOverlay();
+    };
+
+    const onMouseMove = e => {
+        if (!isDragging) return;
+        velocity={x:e.clientX-lastDragPos.x,y:e.clientY-lastDragPos.y};
+        lastDragPos={x:e.clientX,y:e.clientY};
+        cam.tx=camStart.x+(e.clientX-dragStart.x);
+        cam.ty=camStart.y+(e.clientY-dragStart.y);
+    };
+    window.addEventListener('mousemove', onMouseMove);
+
+    window.addEventListener('mouseup', e => {
+        if (!isDragging) return;
+        const dx=Math.abs(e.clientX-dragStart.x), dy=Math.abs(e.clientY-dragStart.y);
+        const moved=dx>8||dy>8;
+        isDragging=false; canvas.style.cursor='grab';
+        if (!moved) {
+            velocity={x:0,y:0};
+            const item=clickDownItem; clickDownItem=null;
+            if (item && !item.isGhost) {
+                const rect=canvas.getBoundingClientRect(), cx=e.clientX-rect.left, cy=e.clientY-rect.top;
+                if (item._btnPlayRect && _rectHit(item._btnPlayRect,cx,cy)) {
+                    if (playerCurrentTrack&&playerCurrentTrack.track_key===item.track.track_key) playerTogglePlayPause();
+                    else playWithAppleMusic(item.track);
+                } else if (item._btnHeartRect && _rectHit(item._btnHeartRect,cx,cy)) {
+                    toggleFavorite(item.track,null).then(()=>{ item.track.is_favorite=!!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key); });
+                } else if (item._btnDotsRect && _rectHit(item._btnDotsRect,cx,cy)) {
+                    const fakeEl={getBoundingClientRect:()=>({left:e.clientX,top:e.clientY,right:e.clientX,bottom:e.clientY,width:0,height:0})};
+                    _openTrackMenu(e,item.track,fakeEl,{});
+                } else {
+                    clearTimeout(_singleClickTimer);
+                    const _item=item;
+                    _singleClickTimer=setTimeout(()=>{
+                        cam.tx=lw()/2-_item.px*cam.scale; cam.ty=lh()/2-_item.py*cam.scale;
+                        cam.x=cam.tx; cam.y=cam.ty;
+                        _expandWithRecommend(_item);
+                    },230);
+                }
+            }
+        } else { clickDownItem=null; }
+    });
+
+    canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+        const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, cam.scale * zoomFactor));
+        const sf = newScale / cam.scale;
+        cam.tx = e.clientX - (e.clientX - cam.tx) * sf;
+        cam.ty = e.clientY - (e.clientY - cam.ty) * sf;
+        cam.x = e.clientX - (e.clientX - cam.x) * sf;
+        cam.y = e.clientY - (e.clientY - cam.y) * sf;
+        cam.scale = newScale;
+        collapseOverlay();
+    }, { passive: false });
+
+    canvas.addEventListener('dblclick', e => {
+        clearTimeout(_singleClickTimer);
+        const item=hitTest(e.clientX,e.clientY);
+        if (item && !item.isGhost) openTrackOnYouTube(item.track);
+    });
+
+    // 터치
+    let touchStartX=0,touchStartY=0,touchCamX=0,touchCamY=0,lastTouchDist=0,pinching=false,touchMoved=false;
+    canvas.addEventListener('touchstart', e => {
+        if (e.touches.length===1) {
+            touchStartX=e.touches[0].clientX; touchStartY=e.touches[0].clientY;
+            touchCamX=cam.tx; touchCamY=cam.ty;
+            touchMoved=false; velocity={x:0,y:0}; pinching=false;
+        } else if (e.touches.length===2) {
+            pinching=true;
+            const dx=e.touches[0].clientX-e.touches[1].clientX, dy=e.touches[0].clientY-e.touches[1].clientY;
+            lastTouchDist=Math.sqrt(dx*dx+dy*dy);
+        }
+    },{passive:true});
+    canvas.addEventListener('touchmove', e => {
+        e.preventDefault();
+        if (e.touches.length===1&&!pinching) {
+            const dx=e.touches[0].clientX-touchStartX, dy=e.touches[0].clientY-touchStartY;
+            if (Math.abs(dx)>5||Math.abs(dy)>5) { touchMoved=true; collapseOverlay(); }
+            velocity={x:dx-(cam.tx-touchCamX),y:dy-(cam.ty-touchCamY)};
+            cam.tx=touchCamX+dx; cam.ty=touchCamY+dy; clampCam();
+        } else if (e.touches.length===2&&pinching) {
+            const dx=e.touches[0].clientX-e.touches[1].clientX, dy=e.touches[0].clientY-e.touches[1].clientY;
+            const dist=Math.sqrt(dx*dx+dy*dy), scale=dist/lastTouchDist;
+            const mx=(e.touches[0].clientX+e.touches[1].clientX)/2, my=(e.touches[0].clientY+e.touches[1].clientY)/2;
+            const newScale=Math.max(MIN_SCALE,Math.min(MAX_SCALE,cam.scale*scale)), sf=newScale/cam.scale;
+            cam.tx=mx-(mx-cam.tx)*sf; cam.ty=my-(my-cam.ty)*sf;
+            cam.x=mx-(mx-cam.x)*sf; cam.y=my-(my-cam.y)*sf;
+            cam.scale=newScale; lastTouchDist=dist; clampCam(); collapseOverlay();
+        }
+    },{passive:false});
+    canvas.addEventListener('touchend', e => {
+        if (!touchMoved&&!pinching&&e.changedTouches.length===1) {
+            velocity={x:0,y:0};
+            const item=hitTest(e.changedTouches[0].clientX,e.changedTouches[0].clientY);
+            if (item&&!item.isGhost) openTrackOnYouTube(item.track);
+        }
+        pinching=false;
+    },{passive:true});
+
+    const onResize = () => {
+        const d=window.devicePixelRatio||1;
+        canvas.width=canvas.offsetWidth*d; canvas.height=canvas.offsetHeight*d;
+        ctx.scale(d,d);
+    };
+    window.addEventListener('resize', onResize);
+
+    _searchMapLoopDestroy = () => {
+        destroyed=true;
+        window.removeEventListener('mousemove',onMouseMove);
+        window.removeEventListener('resize',onResize);
+    };
 }
 
 function playerMoveCamToTrack(trackKey) {

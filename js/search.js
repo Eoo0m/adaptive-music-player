@@ -106,16 +106,8 @@ function _renderSearchHomeGrid() {
 
     home.querySelector('.search-guide-text')?.remove();
 
-    // ── query-suggest 섹션: lastFavorites 있으면 바로 호출 ──
-    if (!home.querySelector('.query-suggest-section')) {
-        const favKeys = (lastFavorites || []).map(f => f.track_key).filter(Boolean);
-        if (favKeys.length > 0) {
-            _renderQuerySuggestSection(home, favKeys);
-        }
-    }
-
-    // ── 취향 기반 추천 그리드 ──
-    if (home.querySelector('.search-home-grid')) return;
+    // ── 이미 캔버스 맵 렌더됨 ──
+    if (home.querySelector('.search-map-canvas')) return;
 
     const mapData = window.lastMapData;
     if (!mapData?.tracks?.length) {
@@ -131,30 +123,43 @@ function _renderSearchHomeGrid() {
     const dots = document.getElementById('searchLoadingDots');
     if (dots) dots.classList.add('hidden');
 
-    const userName = (typeof currentUser !== 'undefined' && currentUser)
-        ? (currentUser.display_name || currentUser.email?.split('@')[0] || '')
-        : '';
-    const label = document.createElement('div');
-    label.className = 'search-section-label search-home-label';
-    label.textContent = userName ? `${userName}님을 위한 추천` : '취향 기반 추천';
+    // ── 캔버스 컨테이너 ──
+    const mapWrap = document.createElement('div');
+    mapWrap.className = 'search-map-wrap';
 
-    const grid = document.createElement('div');
-    grid.className = 'search-home-grid';
+    const canvas = document.createElement('canvas');
+    canvas.className = 'search-map-canvas';
+    mapWrap.appendChild(canvas);
 
-    const pool = [...mapData.tracks];
-    const sampled = [];
-    while (sampled.length < 70 && pool.length > 0) {
-        const idx = Math.floor(Math.random() * pool.length);
-        sampled.push(pool.splice(idx, 1)[0]);
+    // ── query-suggest 오버레이 ──
+    const overlay = document.createElement('div');
+    overlay.className = 'search-map-overlay';
+
+    // 오버레이 토글 버튼 (접힌 상태에서 다시 펼치기)
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'search-map-overlay-toggle';
+    toggleBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    toggleBtn.onclick = e => {
+        e.stopPropagation();
+        overlay.classList.toggle('search-map-overlay--collapsed');
+    };
+    overlay.appendChild(toggleBtn);
+
+    home.appendChild(mapWrap);
+    home.appendChild(overlay);
+
+    // query-suggest 비동기 로드
+    const favKeys = (lastFavorites || []).map(f => f.track_key).filter(Boolean);
+    if (favKeys.length > 0) {
+        _renderQuerySuggestInOverlay(overlay, favKeys);
     }
-    sampled.forEach(t => {
-        const r = { ...t, track: t.title || t.track_name || '', track_name: t.title || t.track_name || '' };
-        const card = _makeTrackCard(r);
-        grid.appendChild(card);
-    });
 
-    home.appendChild(label);
-    home.appendChild(grid);
+    // 캔버스 렌더
+    const favKeySet = new Set((lastFavorites || []).map(f => f.track_key));
+    const tracks = mapData.tracks.map(t => ({ ...t, is_favorite: favKeySet.has(t.track_key) }));
+    if (typeof renderSearchMap === 'function') {
+        renderSearchMap(canvas, tracks, overlay);
+    }
 }
 
 async function _renderQuerySuggestSection(home, favKeys) {
@@ -217,6 +222,56 @@ async function _renderQuerySuggestSection(home, favKeys) {
         });
     } catch (e) {
         section.remove();
+    }
+}
+
+async function _renderQuerySuggestInOverlay(overlay, favKeys) {
+    const loadingEl = document.createElement('div');
+    loadingEl.className = 'query-suggest-loading';
+    loadingEl.innerHTML = '<span></span><span></span><span></span>';
+    overlay.appendChild(loadingEl);
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/query-suggest`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+            body: JSON.stringify({ track_keys: favKeys.slice(0, 40), max_queries: 3, user_id: currentUser?.user_id || null })
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const suggestions = data.suggestions || [];
+        loadingEl.remove();
+
+        suggestions.forEach(({ query, tracks }) => {
+            const card = document.createElement('div');
+            card.className = 'query-suggest-card search-map-suggest-card';
+
+            const stack = document.createElement('div');
+            stack.className = 'query-suggest-cover-stack';
+            tracks.slice(0, window.innerWidth < 600 ? 4 : 6).forEach(t => {
+                const img = document.createElement('img');
+                img.src = t.cover_image_url || '';
+                img.alt = '';
+                img.onerror = () => { img.style.background = '#e8e8e4'; img.src = ''; };
+                stack.appendChild(img);
+            });
+            card.appendChild(stack);
+
+            const queryEl = document.createElement('div');
+            queryEl.className = 'query-suggest-query';
+            queryEl.textContent = query;
+            card.appendChild(queryEl);
+
+            card.addEventListener('click', () => {
+                document.getElementById('searchInput').value = query;
+                document.getElementById('searchClearBtn')?.classList.remove('hidden');
+                doSearch();
+            });
+
+            overlay.appendChild(card);
+        });
+    } catch(e) {
+        loadingEl.remove();
     }
 }
 
