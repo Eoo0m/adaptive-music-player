@@ -880,7 +880,7 @@ function renderSearchMap(canvas, tracks, overlay) {
     if (_searchMapLoopDestroy) { _searchMapLoopDestroy(); _searchMapLoopDestroy = null; }
 
     // 커버 고정 크기 (줌 없음)
-    const COVER = 110, GAP = 8, LABEL_H = 30;
+    const COVER = 110, GAP = 18, LABEL_H = 30;
     // 교차식(brick) 배치: 열 간격, 행 간격
     const STEP = COVER + GAP;          // 수평 간격
     const VSTEP = COVER + GAP;         // 수직 간격 (라벨 없이 정사각형에 가깝게)
