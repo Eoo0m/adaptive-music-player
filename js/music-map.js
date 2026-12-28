@@ -879,11 +879,14 @@ let _searchMapLoopDestroy = null;
 function renderSearchMap(canvas, tracks, overlay) {
     if (_searchMapLoopDestroy) { _searchMapLoopDestroy(); _searchMapLoopDestroy = null; }
 
-    const COVER = 130, GAP = 14, LABEL_H = 36, STEP = COVER + GAP;
-    const VSTEP = COVER + LABEL_H + GAP;
+    // 커버 고정 크기 (줌 없음)
+    const COVER = 160, GAP = 10, LABEL_H = 34;
+    // 교차식(brick) 배치: 열 간격, 행 간격
+    const STEP = COVER + GAP;          // 수평 간격
+    const VSTEP = COVER + GAP;         // 수직 간격 (라벨 없이 정사각형에 가깝게)
+    const BRICK_OFFSET = STEP / 2;     // 홀수 행은 오른쪽으로 반 칸
 
     const dpr = window.devicePixelRatio || 1;
-    // searchBody 크기 기준 (canvas.offsetWidth는 초기화 타이밍 문제)
     const sbody = document.getElementById('searchBody');
     const bodyW = () => sbody ? sbody.offsetWidth : window.innerWidth;
     const bodyH = () => sbody ? sbody.offsetHeight : window.innerHeight;
@@ -903,14 +906,14 @@ function renderSearchMap(canvas, tracks, overlay) {
 
     const maxCol = Math.max(...tracks.map(t => t.grid_col ?? t.x ?? 0));
     const maxRow = Math.max(...tracks.map(t => t.grid_row ?? t.y ?? 0));
-    let colOffset = maxCol / 2;
-    let rowOffset = maxRow / 2;
 
     let grid = tracks.map(track => {
         const col = track.grid_col ?? track.x ?? 0;
         const row = track.grid_row ?? track.y ?? 0;
-        const px = col * STEP - colOffset * STEP;
-        const py = row * VSTEP - rowOffset * VSTEP;
+        // 교차식: 홀수 행은 오른쪽으로 BRICK_OFFSET
+        const brickX = (row % 2 === 1) ? BRICK_OFFSET : 0;
+        const px = col * STEP + brickX - (maxCol / 2) * STEP;
+        const py = row * VSTEP - (maxRow / 2) * VSTEP;
         return { track, col, row, px, py, animT: 0 };
     });
 
@@ -918,13 +921,14 @@ function renderSearchMap(canvas, tracks, overlay) {
     const loadingSeeds = new Set();
     const images = {};
 
-    const TARGET_SCALE = window.innerWidth <= 768 ? 0.7 : 1.0;
-    const MIN_SCALE = 0.2, MAX_SCALE = 2.5;
+    // scale 고정 (줌 없음)
+    const FIXED_SCALE = 1.0;
+    const MIN_SCALE = FIXED_SCALE, MAX_SCALE = FIXED_SCALE;
     const avgPx = grid.reduce((s, g) => s + g.px, 0) / grid.length;
     const avgPy = grid.reduce((s, g) => s + g.py, 0) / grid.length;
-    const initX = lw() / 2 - avgPx * TARGET_SCALE;
-    const initY = lh() / 2 - avgPy * TARGET_SCALE;
-    let cam = { x: initX, y: initY, scale: TARGET_SCALE, tx: initX, ty: initY };
+    const initX = lw() / 2 - avgPx * FIXED_SCALE;
+    const initY = lh() / 2 - avgPy * FIXED_SCALE;
+    let cam = { x: initX, y: initY, scale: FIXED_SCALE, tx: initX, ty: initY };
     let destroyed = false;
 
     const PAD = COVER * 2;
@@ -1027,8 +1031,9 @@ function renderSearchMap(canvas, tracks, overlay) {
         const emptyCells = _spiralCells(item.col, item.row, EXPAND);
         if (!emptyCells.length) { loadingSeeds.delete(track.track_key); return; }
         const ghostItems = emptyCells.map(([col, row]) => {
-            const px = col * STEP - colOffset * STEP;
-            const py = row * VSTEP - rowOffset * VSTEP;
+            const brickX = (row % 2 === 1) ? BRICK_OFFSET : 0;
+            const px = col * STEP + brickX - (maxCol / 2) * STEP;
+            const py = row * VSTEP - (maxRow / 2) * VSTEP;
             const existIdx = grid.findIndex(g => g.col===col && g.row===row && !g.isGhost && g!==item);
             if (existIdx !== -1) grid.splice(existIdx, 1);
             const ghost = { track: { track_key: `__ghost_${col}_${row}`, isLoading:true, loadingPhase:Math.random() }, col, row, px, py, animT:1, isGhost:true, seedKey:track.track_key };
@@ -1104,8 +1109,8 @@ function renderSearchMap(canvas, tracks, overlay) {
             const { track, px, py, animT } = item;
             const e = 1 - Math.pow(1 - animT, 3);
             const { sx, sy } = toScreen(px, py);
-            // 원근 없음 — 균일 크기
-            const size = COVER * cam.scale;
+            // 원근 없음, 줌 없음 — 항상 고정 크기
+            const size = COVER;
             const half = size / 2;
 
             item.screenX = sx; item.screenY = sy; item.screenHalf = half;
@@ -1261,16 +1266,12 @@ function renderSearchMap(canvas, tracks, overlay) {
         } else { clickDownItem=null; }
     });
 
+    // 줌 없음 — 스크롤로 패닝만
     canvas.addEventListener('wheel', e => {
         e.preventDefault();
-        const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
-        const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, cam.scale * zoomFactor));
-        const sf = newScale / cam.scale;
-        cam.tx = e.clientX - (e.clientX - cam.tx) * sf;
-        cam.ty = e.clientY - (e.clientY - cam.ty) * sf;
-        cam.x = e.clientX - (e.clientX - cam.x) * sf;
-        cam.y = e.clientY - (e.clientY - cam.y) * sf;
-        cam.scale = newScale;
+        cam.tx -= e.deltaX * 1.2;
+        cam.ty -= e.deltaY * 1.2;
+        clampCam();
         collapseOverlay();
     }, { passive: false });
 
@@ -1280,43 +1281,30 @@ function renderSearchMap(canvas, tracks, overlay) {
         if (item && !item.isGhost) openTrackOnYouTube(item.track);
     });
 
-    // 터치
-    let touchStartX=0,touchStartY=0,touchCamX=0,touchCamY=0,lastTouchDist=0,pinching=false,touchMoved=false;
+    // 터치 — 줌 없이 드래그 패닝만
+    let touchStartX=0,touchStartY=0,touchCamX=0,touchCamY=0,touchMoved=false;
     canvas.addEventListener('touchstart', e => {
         if (e.touches.length===1) {
             touchStartX=e.touches[0].clientX; touchStartY=e.touches[0].clientY;
             touchCamX=cam.tx; touchCamY=cam.ty;
-            touchMoved=false; velocity={x:0,y:0}; pinching=false;
-        } else if (e.touches.length===2) {
-            pinching=true;
-            const dx=e.touches[0].clientX-e.touches[1].clientX, dy=e.touches[0].clientY-e.touches[1].clientY;
-            lastTouchDist=Math.sqrt(dx*dx+dy*dy);
+            touchMoved=false; velocity={x:0,y:0};
         }
     },{passive:true});
     canvas.addEventListener('touchmove', e => {
         e.preventDefault();
-        if (e.touches.length===1&&!pinching) {
+        if (e.touches.length===1) {
             const dx=e.touches[0].clientX-touchStartX, dy=e.touches[0].clientY-touchStartY;
             if (Math.abs(dx)>5||Math.abs(dy)>5) { touchMoved=true; collapseOverlay(); }
             velocity={x:dx-(cam.tx-touchCamX),y:dy-(cam.ty-touchCamY)};
             cam.tx=touchCamX+dx; cam.ty=touchCamY+dy; clampCam();
-        } else if (e.touches.length===2&&pinching) {
-            const dx=e.touches[0].clientX-e.touches[1].clientX, dy=e.touches[0].clientY-e.touches[1].clientY;
-            const dist=Math.sqrt(dx*dx+dy*dy), scale=dist/lastTouchDist;
-            const mx=(e.touches[0].clientX+e.touches[1].clientX)/2, my=(e.touches[0].clientY+e.touches[1].clientY)/2;
-            const newScale=Math.max(MIN_SCALE,Math.min(MAX_SCALE,cam.scale*scale)), sf=newScale/cam.scale;
-            cam.tx=mx-(mx-cam.tx)*sf; cam.ty=my-(my-cam.ty)*sf;
-            cam.x=mx-(mx-cam.x)*sf; cam.y=my-(my-cam.y)*sf;
-            cam.scale=newScale; lastTouchDist=dist; clampCam(); collapseOverlay();
         }
     },{passive:false});
     canvas.addEventListener('touchend', e => {
-        if (!touchMoved&&!pinching&&e.changedTouches.length===1) {
+        if (!touchMoved&&e.changedTouches.length===1) {
             velocity={x:0,y:0};
             const item=hitTest(e.changedTouches[0].clientX,e.changedTouches[0].clientY);
             if (item&&!item.isGhost) openTrackOnYouTube(item.track);
         }
-        pinching=false;
     },{passive:true});
 
     const onResize = () => {
