@@ -156,7 +156,7 @@ function _makeHScrollSection(title, tracks, onClickTrack, rows = 1) {
         const img = document.createElement('img');
         img.src = t.cover_image_url || '';
         img.className = 'fav-hscroll-cover';
-        img.onerror = () => { img.style.background = '#1a1a24'; img.src = ''; };
+        img.onerror = () => { img.style.background = '#e8e8e4'; img.src = ''; };
 
         const name = document.createElement('div');
         name.className = 'fav-hscroll-title';
@@ -204,7 +204,7 @@ function _makeRecentSection(title, tracks, onClickTrack) {
         const img = document.createElement('img');
         img.src = t.cover_image_url || '';
         img.className = 'fav-hscroll-cover';
-        img.onerror = () => { img.style.background = '#1a1a24'; img.src = ''; };
+        img.onerror = () => { img.style.background = '#e8e8e4'; img.src = ''; };
         const name = document.createElement('div');
         name.className = 'fav-hscroll-title';
         name.textContent = t.title || t.track_name || t.track || '';
@@ -232,7 +232,7 @@ function _makeFavTrackItem(t, onClickTrack, extraMenuItems = []) {
     const img = document.createElement('img');
     img.src = t.cover_image_url || '';
     img.className = 'fav-hscroll-cover';
-    img.onerror = () => { img.style.background = '#1a1a24'; img.src = ''; };
+    img.onerror = () => { img.style.background = '#e8e8e4'; img.src = ''; };
     const name = document.createElement('div');
     name.className = 'fav-hscroll-title';
     name.textContent = t.title || t.track_name || t.track || '';
@@ -406,7 +406,7 @@ function _makeFavListSection(title, tracks, onClickTrack) {
         const cover = document.createElement('img');
         cover.src = t.cover_image_url || '';
         cover.className = 'fav-list-cover';
-        cover.onerror = () => { cover.style.background = '#1a1a24'; cover.src = ''; };
+        cover.onerror = () => { cover.style.background = '#e8e8e4'; cover.src = ''; };
 
         const info = document.createElement('div');
         info.className = 'fav-list-info';
@@ -500,7 +500,7 @@ function _makePlSection(savedPlaylists) {
             const img = document.createElement('img');
             img.src = t.cover_image_url || '';
             img.style.cssText = `width:52px;height:52px;border-radius:7px;object-fit:cover;flex-shrink:0;position:absolute;left:${i * 20}px;box-shadow:-2px 0 4px rgba(0,0,0,.4);`;
-            img.onerror = () => { img.style.background = '#1a1a24'; img.src = ''; };
+            img.onerror = () => { img.style.background = '#e8e8e4'; img.src = ''; };
             coverScroll.appendChild(img);
         });
         const totalWidth = previewTracks.length > 0 ? 52 + (previewTracks.length - 1) * 20 : 0;

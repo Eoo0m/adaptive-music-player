@@ -196,7 +196,7 @@ async function _renderQuerySuggestSection(home, favKeys) {
                 const img = document.createElement('img');
                 img.src = t.cover_image_url || '';
                 img.alt = '';
-                img.onerror = () => { img.style.background = '#1a1a24'; img.src = ''; };
+                img.onerror = () => { img.style.background = '#e8e8e4'; img.src = ''; };
                 stack.appendChild(img);
             });
             card.appendChild(stack);
@@ -246,7 +246,7 @@ function _renderQuerySuggestInResults(suggestions) {
             const img = document.createElement('img');
             img.src = t.cover_image_url || '';
             img.alt = '';
-            img.onerror = () => { img.style.background = '#1a1a24'; img.src = ''; };
+            img.onerror = () => { img.style.background = '#e8e8e4'; img.src = ''; };
             stack.appendChild(img);
         });
         card.appendChild(stack);

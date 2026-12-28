@@ -516,7 +516,7 @@ function renderMusicMap(canvas, tracks) {
                 ctx.save();
                 ctx.translate(sx, sy);
                 ctx.beginPath(); roundRect(ctx, -half, -half, size, size, r); ctx.clip();
-                ctx.fillStyle = `rgba(60,60,70,${shimmer})`;
+                ctx.fillStyle = `rgba(200,200,200,${shimmer})`;
                 ctx.fillRect(-half, -half, size, size);
                 ctx.restore();
                 continue;
@@ -532,9 +532,9 @@ function renderMusicMap(canvas, tracks) {
             ctx.translate(sx, sy);
             ctx.beginPath(); roundRect(ctx,-half,-half,size,size,r); ctx.clip();
             if (img) { ctx.drawImage(img,-half,-half,size,size); }
-            else { ctx.fillStyle='#1a1a24'; ctx.fill(); }
-            if (!isSeed && !isFav && !isHov) { ctx.fillStyle='rgba(0,0,0,.28)'; ctx.fillRect(-half,-half,size,size); }
-            if (isHov) { ctx.fillStyle='rgba(0,0,0,.38)'; ctx.fillRect(-half,-half,size,size); }
+            else { ctx.fillStyle='#e8e8e4'; ctx.fill(); }
+            if (!isSeed && !isFav && !isHov) { ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(-half,-half,size,size); }
+            if (isHov) { ctx.fillStyle='rgba(0,0,0,.12)'; ctx.fillRect(-half,-half,size,size); }
             ctx.restore();
 
             const txtAlpha = Math.min(1, Math.max(0, (animT - 0.7) / 0.3));
@@ -545,10 +545,10 @@ function renderMusicMap(canvas, tracks) {
                 ctx.globalAlpha = txtAlpha;
                 ctx.textAlign='center'; ctx.textBaseline='top';
                 ctx.font=`600 ${lblSz}px -apple-system,sans-serif`;
-                ctx.fillStyle=isHov?'#fff':'rgba(255,255,255,.82)';
+                ctx.fillStyle=isHov?'rgba(0,0,0,1)':'rgba(0,0,0,0.75)';
                 ctx.fillText(truncCached(ctx, track.title || track.track_name, size*1.1, track.track_key+'t'), sx, lblY);
                 ctx.font=`${lblSz*.85}px -apple-system,sans-serif`;
-                ctx.fillStyle=isHov?'rgba(255,255,255,.8)':'rgba(255,255,255,.45)';
+                ctx.fillStyle=isHov?'rgba(0,0,0,0.6)':'rgba(0,0,0,0.42)';
                 ctx.fillText(truncCached(ctx, track.artist, size*1.1, track.track_key+'a'), sx, lblY+lblSz+4);
                 ctx.restore();
             }
@@ -556,7 +556,7 @@ function renderMusicMap(canvas, tracks) {
             if (!isSeed && isHov) {
                 ctx.save(); ctx.translate(sx,sy);
                 ctx.beginPath(); roundRect(ctx,-half,-half,size,size,r);
-                ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=Math.max(1.5,size*.03); ctx.shadowColor='rgba(255,255,255,.35)'; ctx.shadowBlur=size*.25;
+                ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=Math.max(1.5,size*.03); ctx.shadowColor='transparent'; ctx.shadowBlur=0;
                 ctx.stroke(); ctx.restore();
             }
         }
@@ -712,9 +712,9 @@ function renderMusicMap(canvas, tracks) {
                 let html = '';
                 if (t.is_bridge && t.bridge_seed_a && t.bridge_seed_b) {
                     const a = t.bridge_seed_a, b = t.bridge_seed_b;
-                    html = `<span style="color:#4a9eff;font-size:10px;letter-spacing:.05em">◆ 브릿지</span><br>`
-                         + `<b>${a.title || a.key}</b> <span style="color:rgba(255,255,255,.45);font-size:10px">${a.artist || ''}</span> <span style="color:#4a9eff;font-size:10px">${(a.sim*100).toFixed(0)}%</span><br>`
-                         + `<b>${b.title || b.key}</b> <span style="color:rgba(255,255,255,.45);font-size:10px">${b.artist || ''}</span> <span style="color:#4a9eff;font-size:10px">${(b.sim*100).toFixed(0)}%</span>`;
+                    html = `<span style="color:#2a7ee8;font-size:10px;letter-spacing:.05em">◆ 브릿지</span><br>`
+                         + `<b>${a.title || a.key}</b> <span style="color:rgba(0,0,0,.45);font-size:10px">${a.artist || ''}</span> <span style="color:#2a7ee8;font-size:10px">${(a.sim*100).toFixed(0)}%</span><br>`
+                         + `<b>${b.title || b.key}</b> <span style="color:rgba(0,0,0,.45);font-size:10px">${b.artist || ''}</span> <span style="color:#2a7ee8;font-size:10px">${(b.sim*100).toFixed(0)}%</span>`;
                 }
                 if (html) { mapTooltip.innerHTML=html; mapTooltip.style.left=(e.clientX+14)+'px'; mapTooltip.style.top=(e.clientY-10)+'px'; mapTooltip.style.display='block'; }
                 else mapTooltip.style.display='none';
@@ -1108,7 +1108,7 @@ function showMapIntro() {
         pulseT += 0.04;
 
         ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = '#0a0a0f';
+        ctx.fillStyle = '#f7f7f5';
         ctx.fillRect(0, 0, W, H);
 
         ctx.save();
@@ -1132,12 +1132,12 @@ function showMapIntro() {
             ctx.translate(sx, sy);
 
             if (isFocus || n.isSeed) {
-                ctx.shadowColor = 'rgba(255,255,255,.5)';
-                ctx.shadowBlur = isFocus ? finalSz * 0.8 : finalSz * 0.3;
+                ctx.shadowColor = 'rgba(0,0,0,.2)';
+                ctx.shadowBlur = isFocus ? finalSz * 0.5 : finalSz * 0.2;
             }
             if (isJumpDest && jumpT > 0.5) {
-                ctx.shadowColor = 'rgba(255,255,255,.5)';
-                ctx.shadowBlur = finalSz * 1.0 * (jumpT - 0.5) * 2;
+                ctx.shadowColor = 'rgba(0,0,0,.2)';
+                ctx.shadowBlur = finalSz * 0.8 * (jumpT - 0.5) * 2;
             }
 
             ctx.beginPath(); introRoundRect(-fhalf, -fhalf, finalSz, finalSz, fr); ctx.clip();
@@ -1146,10 +1146,10 @@ function showMapIntro() {
             if (im && im.complete && im.naturalWidth > 0) {
                 ctx.drawImage(im, -fhalf, -fhalf, finalSz, finalSz);
             } else {
-                ctx.fillStyle = '#1a1a24'; ctx.fill();
+                ctx.fillStyle = '#e8e8e4'; ctx.fill();
             }
             if (!n.isSeed && !isFocus) {
-                ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(-fhalf, -fhalf, finalSz, finalSz);
+                ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(-fhalf, -fhalf, finalSz, finalSz);
             }
             ctx.restore();
 
@@ -1159,10 +1159,10 @@ function showMapIntro() {
                 ctx.translate(sx, sy);
                 ctx.textAlign = 'center'; ctx.textBaseline = 'top';
                 ctx.font = `600 ${lblSz}px -apple-system,sans-serif`;
-                ctx.fillStyle = '#fff';
+                ctx.fillStyle = 'rgba(0,0,0,0.85)';
                 ctx.fillText(n.title, 0, fhalf + 6);
                 ctx.font = `${lblSz * 0.85}px -apple-system,sans-serif`;
-                ctx.fillStyle = 'rgba(255,255,255,.55)';
+                ctx.fillStyle = 'rgba(0,0,0,0.45)';
                 ctx.fillText(n.artist || '', 0, fhalf + 6 + lblSz + 3);
                 ctx.restore();
             }
@@ -1170,16 +1170,16 @@ function showMapIntro() {
             if (n.isSeed || isFocus) {
                 ctx.save(); ctx.translate(sx, sy);
                 ctx.beginPath(); introRoundRect(-fhalf, -fhalf, finalSz, finalSz, fr);
-                ctx.strokeStyle = 'rgba(255,255,255,.9)';
+                ctx.strokeStyle = isFocus ? 'rgba(0,0,0,0.7)' : 'rgba(0,0,0,0.5)';
                 ctx.lineWidth = isFocus ? Math.max(3, finalSz * 0.065) : Math.max(2, finalSz * 0.045);
-                ctx.shadowColor = 'rgba(255,255,255,.4)';
-                ctx.shadowBlur = isFocus ? finalSz * 0.55 : finalSz * 0.25;
+                ctx.shadowColor = 'transparent';
+                ctx.shadowBlur = 0;
                 ctx.stroke(); ctx.restore();
             }
 
             if (isFocus && introStep === 1) {
                 ctx.save(); ctx.translate(sx, sy);
-                ctx.fillStyle = 'rgba(255,255,255,.9)';
+                ctx.fillStyle = 'rgba(0,0,0,0.75)';
                 const ps = finalSz * 0.22;
                 ctx.beginPath();
                 ctx.moveTo(-ps*0.4, -ps*0.6); ctx.lineTo(ps*0.8, 0); ctx.lineTo(-ps*0.4, ps*0.6);

@@ -2470,9 +2470,9 @@ body {
     padding: 0 20px;
     font-size: var(--font-size-2xl);
     font-weight: var(--font-weight-bold);
-    color: var(--color-text-primary);
+    color: #fff;
     letter-spacing: .2px;
-    text-shadow: 0 1px 4px var(--color-overlay-light);
+    text-shadow: 0 1px 6px rgba(0,0,0,0.5);
 }
 
 .search-home-label {
@@ -2927,7 +2927,7 @@ body > .loading-indicator {
 }
 
 .recommendation-item:hover {
-    background: rgba(255, 255, 255, .2)
+    background: var(--color-surface-5)
 }
 
 .recommendation-item.selected {
