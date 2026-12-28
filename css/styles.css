@@ -53,10 +53,6 @@ body {
     transform-box: fill-box;
     transform-origin: center;
 }
-/* 가운데 원은 항상 고정 */
-.logo-center {
-    transform: none !important;
-}
 @keyframes logoPetalPulse {
     0%, 100% { transform: scaleY(1); }
     40%       { transform: scaleY(1.18); }

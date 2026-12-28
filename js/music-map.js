@@ -1,4 +1,4 @@
-// ===== Music Map (v20261230d) =====
+// ===== Music Map (v20261228c) =====
 
 window._mapRefresh = async function() {
     if (!authToken) { alert('로그인이 필요합니다.'); return; }
@@ -561,9 +561,9 @@ function renderMusicMap(canvas, tracks) {
             }
         }
 
-        // hover DOM 오버레이 위치 업데이트
+        // hover DOM 오버레이 위치 업데이트 (오버레이 위에 마우스가 있으면 숨기지 않음)
         if (hoveredItem && !hoveredItem.isGhost) _positionHoverOverlay(hoveredItem);
-        else _hideHoverOverlay();
+        else if (!_overlayHovered) _hideHoverOverlay();
     }
 
     const newWrap = canvas.parentElement;
@@ -590,7 +590,7 @@ function renderMusicMap(canvas, tracks) {
 
     // ── DOM 호버 오버레이 ──
     const _hoverOverlay = document.createElement('div');
-    _hoverOverlay.style.cssText = 'position:fixed;pointer-events:auto;z-index:200;display:none;';
+    _hoverOverlay.style.cssText = 'position:fixed;left:0;top:0;pointer-events:auto;z-index:200;display:none;will-change:transform,width,height;';
     document.body.appendChild(_hoverOverlay);
 
     // 오버레이 위에 마우스가 있는지 추적 → canvas mouseleave 오발화 방지
@@ -628,11 +628,11 @@ function renderMusicMap(canvas, tracks) {
         if (!sx) return;
         const rect = canvas.getBoundingClientRect();
         const size = half * 2;
-        _hoverOverlay.style.left   = (rect.left + sx - half) + 'px';
-        _hoverOverlay.style.top    = (rect.top  + sy - half) + 'px';
+        const x = rect.left + sx - half;
+        const y = rect.top  + sy - half;
+        _hoverOverlay.style.transform = `translate(${x}px,${y}px)`;
         _hoverOverlay.style.width  = size + 'px';
         _hoverOverlay.style.height = size + 'px';
-        // display는 처음 보일 때만 변경 — 매 프레임 토글 방지
         if (_hoverOverlay.style.display === 'none') _hoverOverlay.style.display = 'block';
         _mapHoverTrack = item.track;
     }
