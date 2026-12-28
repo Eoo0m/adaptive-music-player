@@ -4024,14 +4024,14 @@ body > .loading-indicator {
 .search-grid-title {
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-semibold);
-    color: var(--color-text-primary);
+    color: #fff;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .search-grid-artist {
     font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+    color: rgba(255,255,255,0.7);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
