@@ -48,10 +48,10 @@ body {
 .login-logo { animation: logoOpIn 0.5s ease-out 0.1s both; }
 #sidebarLogoSvg { animation: logoOpIn 0.4s ease-out both; }
 
-/* 꽃잎 scaleY 애니메이션 — transform-box:fill-box로 path 자체 중심 기준 */
+/* 꽃잎 scaleY 애니메이션 — transform-box:fill-box로 path bounding box 기준, bottom = 꽃잎 뿌리 */
 .logo-petal {
     transform-box: fill-box;
-    transform-origin: center;
+    transform-origin: center bottom;
 }
 @keyframes logoPetalPulse {
     0%        { transform: scaleY(1); }
