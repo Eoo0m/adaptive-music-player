@@ -135,10 +135,10 @@ function _renderSearchHomeGrid() {
     const overlay = document.createElement('div');
     overlay.className = 'search-map-overlay';
 
-    // 오버레이 토글 버튼 (접힌 상태에서 다시 펼치기)
+    // 오버레이 접기/펼치기 핸들 바
     const toggleBtn = document.createElement('button');
     toggleBtn.className = 'search-map-overlay-toggle';
-    toggleBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    toggleBtn.innerHTML = '<span class="search-map-overlay-bar"></span>';
     toggleBtn.onclick = e => {
         e.stopPropagation();
         overlay.classList.toggle('search-map-overlay--collapsed');

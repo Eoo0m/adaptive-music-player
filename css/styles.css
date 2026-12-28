@@ -2437,30 +2437,34 @@ body {
     pointer-events: auto;
 }
 
-/* 오버레이 토글 버튼 — 접힌 상태에서 아래 탭만 노출 */
+/* 오버레이 접기/펼치기 핸들 — pill 바 */
 .search-map-overlay-toggle {
     position: absolute;
-    bottom: -1px;
+    bottom: -14px;
     left: 50%;
     transform: translateX(-50%);
-    width: 44px;
+    width: 60px;
     height: 20px;
-    background: rgba(247,247,245,0.95);
-    border: 1px solid rgba(0,0,0,0.08);
-    border-top: none;
-    border-radius: 0 0 10px 10px;
+    background: none;
+    border: none;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: rgba(0,0,0,0.4);
-    transition: color 0.15s;
     z-index: 11;
     pointer-events: auto;
+    padding: 0;
 }
-.search-map-overlay-toggle:hover { color: rgba(0,0,0,0.7); }
-.search-map-overlay--collapsed .search-map-overlay-toggle svg {
-    transform: rotate(180deg);
+.search-map-overlay-bar {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(0,0,0,0.18);
+    transition: background 0.15s;
+}
+.search-map-overlay-toggle:hover .search-map-overlay-bar {
+    background: rgba(0,0,0,0.38);
 }
 
 /* ===== Search Home Grid (legacy — 비로그인 등 fallback) ===== */

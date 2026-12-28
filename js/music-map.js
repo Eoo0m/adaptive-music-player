@@ -883,18 +883,23 @@ function renderSearchMap(canvas, tracks, overlay) {
     const VSTEP = COVER + LABEL_H + GAP;
 
     const dpr = window.devicePixelRatio || 1;
+    // searchBody 크기 기준 (canvas.offsetWidth는 초기화 타이밍 문제)
+    const sbody = document.getElementById('searchBody');
+    const bodyW = () => sbody ? sbody.offsetWidth : window.innerWidth;
+    const bodyH = () => sbody ? sbody.offsetHeight : window.innerHeight;
     const setSize = () => {
-        canvas.width = canvas.offsetWidth * dpr;
-        canvas.height = canvas.offsetHeight * dpr;
-        canvas.style.width = canvas.offsetWidth + 'px';
-        canvas.style.height = canvas.offsetHeight + 'px';
+        const w = bodyW(), h = bodyH();
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
     };
     setSize();
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    const lw = () => canvas.offsetWidth;
-    const lh = () => canvas.offsetHeight;
+    const lw = bodyW;
+    const lh = bodyH;
 
     const maxCol = Math.max(...tracks.map(t => t.grid_col ?? t.x ?? 0));
     const maxRow = Math.max(...tracks.map(t => t.grid_row ?? t.y ?? 0));
@@ -1316,7 +1321,9 @@ function renderSearchMap(canvas, tracks, overlay) {
 
     const onResize = () => {
         const d=window.devicePixelRatio||1;
-        canvas.width=canvas.offsetWidth*d; canvas.height=canvas.offsetHeight*d;
+        const w=bodyW(), h=bodyH();
+        canvas.width=w*d; canvas.height=h*d;
+        canvas.style.width=w+'px'; canvas.style.height=h+'px';
         ctx.scale(d,d);
     };
     window.addEventListener('resize', onResize);
