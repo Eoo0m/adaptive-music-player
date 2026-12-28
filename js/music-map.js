@@ -1151,13 +1151,13 @@ function renderSearchMap(canvas, tracks, overlay) {
                 ctx.fillRect(-half, half - gradH, size, gradH);
 
                 ctx.globalAlpha = txtAlpha;
-                ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
                 ctx.font = `600 ${lblSz}px -apple-system,sans-serif`;
                 ctx.fillStyle = 'rgba(255,255,255,0.95)';
-                ctx.fillText(truncCached(ctx, track.title||track.track_name, size*0.86, track.track_key+'t'), 0, half - artistSz - 5);
+                ctx.fillText(truncCached(ctx, track.title||track.track_name, size*0.86, track.track_key+'t'), -half + 8, half - artistSz - 4);
                 ctx.font = `${artistSz}px -apple-system,sans-serif`;
                 ctx.fillStyle = 'rgba(255,255,255,0.58)';
-                ctx.fillText(truncCached(ctx, track.artist, size*0.86, track.track_key+'a'), 0, half - 5);
+                ctx.fillText(truncCached(ctx, track.artist, size*0.86, track.track_key+'a'), -half + 8, half - 4);
             }
 
             if (isHov) { ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(-half,-half,size,size); }
