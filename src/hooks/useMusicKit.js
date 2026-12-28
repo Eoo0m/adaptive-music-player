@@ -1,6 +1,6 @@
 import { useRef, useCallback } from 'react';
 import { useStore } from '../store';
-import { fetchAppleMusicToken, logAction } from '../api';
+import { fetchAppleMusicToken, fetchNextTrack, logAction } from '../api';
 
 // MusicKit 인스턴스는 싱글톤 — React 외부에서 관리
 let _musicKitInstance = null;
@@ -80,5 +80,20 @@ export function useMusicKit() {
         }
     }, [playerCurrentTrack]);
 
-    return { init, play, togglePlayPause, isLinked: !!(_musicKitInstance?.isAuthorized) };
+    const nextSimilar = useCallback(async () => {
+        const { playerCurrentTrack, lastMapData, currentTab } = useStore.getState();
+        if (!playerCurrentTrack || currentTab !== 'map' || !lastMapData) return;
+        const candidateKeys = lastMapData.tracks
+            .filter(t => t.track_key !== playerCurrentTrack.track_key)
+            .map(t => t.track_key);
+        logAction('next_similar', { selected_track_key: playerCurrentTrack.track_key });
+        try {
+            const data = await fetchNextTrack('next-track', playerCurrentTrack.track_key, candidateKeys);
+            if (data?.track) await play(data.track);
+        } catch (e) {
+            console.error('next-track failed:', e);
+        }
+    }, [play]);
+
+    return { init, play, togglePlayPause, nextSimilar, isLinked: !!(_musicKitInstance?.isAuthorized) };
 }

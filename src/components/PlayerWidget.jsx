@@ -8,7 +8,7 @@ export function PlayerWidget() {
         currentTab,
         lastMapData,
     } = useStore();
-    const { togglePlayPause } = useMusicKit();
+    const { togglePlayPause, nextSimilar } = useMusicKit();
 
     if (!track) return null;
 
@@ -44,7 +44,7 @@ export function PlayerWidget() {
                         className="player-btn"
                         id="playerNext"
                         disabled={!mapActive}
-                        onClick={() => window._playerNextSimilar?.()}
+                        onClick={nextSimilar}
                     >
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <polygon points="5,4 15,12 5,20"/><line x1="19" y1="5" x2="19" y2="19"/>
