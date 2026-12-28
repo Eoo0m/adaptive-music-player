@@ -880,7 +880,7 @@ function renderSearchMap(canvas, tracks, overlay) {
     if (_searchMapLoopDestroy) { _searchMapLoopDestroy(); _searchMapLoopDestroy = null; }
 
     // 커버 고정 크기 (줌 없음)
-    const COVER = 160, GAP = 10, LABEL_H = 34;
+    const COVER = 110, GAP = 8, LABEL_H = 30;
     // 교차식(brick) 배치: 열 간격, 행 간격
     const STEP = COVER + GAP;          // 수평 간격
     const VSTEP = COVER + GAP;         // 수직 간격 (라벨 없이 정사각형에 가깝게)
@@ -1138,25 +1138,29 @@ function renderSearchMap(canvas, tracks, overlay) {
             ctx.beginPath(); roundRect(ctx,-half,-half,size,size,r); ctx.clip();
             if (img) { ctx.drawImage(img,-half,-half,size,size); }
             else { ctx.fillStyle='#e8e8e4'; ctx.fill(); }
-            if (!isSeed && !isHov) { ctx.fillStyle='rgba(0,0,0,.12)'; ctx.fillRect(-half,-half,size,size); }
             if (isHov) { ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(-half,-half,size,size); }
-            ctx.restore();
 
+            // 하단 그라디언트 + 흰 글씨 (커버 안)
             const txtAlpha = Math.min(1, Math.max(0, (animT - 0.6) / 0.4)) * e;
-            if (txtAlpha > 0 && size > 40) {
-                const lblSz = Math.max(10, size * 0.12);
-                const lblY = sy + half + 4;
-                ctx.save();
+            if (txtAlpha > 0) {
+                const lblSz = Math.max(9, size * 0.115);
+                const gradH = size * 0.52;
+                const grad = ctx.createLinearGradient(0, half - gradH, 0, half);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(1, 'rgba(0,0,0,0.68)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(-half, half - gradH, size, gradH);
+
                 ctx.globalAlpha = txtAlpha;
-                ctx.textAlign='center'; ctx.textBaseline='top';
+                ctx.textAlign='center'; ctx.textBaseline='bottom';
                 ctx.font=`600 ${lblSz}px -apple-system,sans-serif`;
-                ctx.fillStyle = isHov ? 'rgba(0,0,0,0.9)' : 'rgba(0,0,0,0.72)';
-                ctx.fillText(truncCached(ctx, track.title||track.track_name, size*1.05, track.track_key+'t'), sx, lblY);
-                ctx.font=`${lblSz*.85}px -apple-system,sans-serif`;
-                ctx.fillStyle = isHov ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.42)';
-                ctx.fillText(truncCached(ctx, track.artist, size*1.05, track.track_key+'a'), sx, lblY+lblSz+3);
-                ctx.restore();
+                ctx.fillStyle='rgba(255,255,255,0.95)';
+                ctx.fillText(truncCached(ctx, track.title||track.track_name, size*0.9, track.track_key+'t'), 0, half - lblSz*0.4 - 2);
+                ctx.font=`${lblSz*.82}px -apple-system,sans-serif`;
+                ctx.fillStyle='rgba(255,255,255,0.65)';
+                ctx.fillText(truncCached(ctx, track.artist, size*0.9, track.track_key+'a'), 0, half - 3);
             }
+            ctx.restore();
 
             if (isHov) {
                 ctx.save(); ctx.translate(sx,sy);
