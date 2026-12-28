@@ -619,43 +619,22 @@ function renderMusicMap(canvas, tracks) {
         ctx.closePath(); ctx.fill();
         ctx.restore();
 
-        // ── 왼쪽 하단: dots (세로 3개) ──
+        // ── 왼쪽 하단: dots (가로 3개, 검색탭과 동일) ──
         const dotsCx = sx - half + pad + btnR;
         const dotsCy = sy + half - pad - btnR;
         drawCircleBtn(dotsCx, dotsCy);
-        const dotR = Math.max(1.5, btnR * 0.14);
+        const dotR = Math.max(1.5, btnR * 0.13);
         ctx.fillStyle = 'rgba(255,255,255,0.95)';
         [-1, 0, 1].forEach(i => {
             ctx.beginPath();
-            ctx.arc(dotsCx, dotsCy + i * dotR * 2.8, dotR, 0, Math.PI * 2);
+            ctx.arc(dotsCx + i * dotR * 2.8, dotsCy, dotR, 0, Math.PI * 2);
             ctx.fill();
         });
 
-        // ── 오른쪽 하단: 하트 ──
-        const isFav = !!(lastFavorites||[]).find(f=>f.track_key===item.track.track_key);
-        const heartCx = sx + half - pad - btnR;
-        const heartCy = sy + half - pad - btnR;
-        drawCircleBtn(heartCx, heartCy);
-        const hs = Math.max(4, btnR * 0.75) / 12;
-        ctx.save();
-        ctx.translate(heartCx - 12 * hs, heartCy - 12 * hs);
-        ctx.scale(hs, hs);
-        const heartPath = new Path2D('M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z');
-        if (isFav) {
-            ctx.fillStyle = 'rgba(255,255,255,0.95)';
-            ctx.fill(heartPath);
-        } else {
-            ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-            ctx.lineWidth = 2 / hs;
-            ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-            ctx.stroke(heartPath);
-        }
-        ctx.restore();
-
-        // 클릭 판정용 영역 (원형을 rect로 근사)
+        // 클릭 판정용 영역
         item._btnPlayRect  = { x: playCx - btnR, y: playCy - btnR, w: btnR*2, h: btnR*2 };
         item._btnDotsRect  = { x: dotsCx - btnR, y: dotsCy - btnR, w: btnR*2, h: btnR*2 };
-        item._btnHeartRect = { x: heartCx - btnR, y: heartCy - btnR, w: btnR*2, h: btnR*2 };
+        item._btnHeartRect = null;
     }
 
     function _rectHit(rect, cx, cy) {
