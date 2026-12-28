@@ -470,11 +470,11 @@ function _makePlSection(savedPlaylists) {
         const PAGE_SIZE = _favRowSize();
 
         const row = document.createElement('div');
-        row.style.cssText = 'width:100%;border-radius:14px;border:1px solid rgba(255,255,255,.08);margin-bottom:10px;overflow:hidden;transition:border-color .25s;';
+        row.style.cssText = 'width:100%;border-radius:14px;border:1px solid rgba(0,0,0,0.09);margin-bottom:10px;overflow:hidden;transition:border-color .25s;background:#f5f3ee;';
 
         // 헤더 카드
         const card = document.createElement('div');
-        card.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:12px 14px 12px 16px;background:rgba(255,255,255,.06);box-sizing:border-box;';
+        card.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:12px 14px 12px 16px;background:#f5f3ee;box-sizing:border-box;';
 
         // 상단 행: 이름/곡수 + 버튼들
         const topRow = document.createElement('div');
@@ -483,10 +483,10 @@ function _makePlSection(savedPlaylists) {
         const info = document.createElement('div');
         info.style.cssText = 'flex:1;min-width:0;cursor:pointer;';
         const nameEl = document.createElement('div');
-        nameEl.style.cssText = 'font-size:15px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+        nameEl.style.cssText = 'font-size:15px;font-weight:600;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
         nameEl.textContent = pl.name;
         const countEl = document.createElement('div');
-        countEl.style.cssText = 'font-size:12px;color:rgba(255,255,255,.45);margin-top:3px;';
+        countEl.style.cssText = 'font-size:12px;color:rgba(0,0,0,0.42);margin-top:3px;';
         countEl.textContent = `${(pl.tracks || []).length}곡`;
         info.appendChild(nameEl);
         info.appendChild(countEl);
@@ -511,7 +511,7 @@ function _makePlSection(savedPlaylists) {
             e.stopPropagation();
             const input = document.createElement('input');
             input.value = pl.name;
-            input.style.cssText = 'font-size:15px;font-weight:600;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:2px 8px;width:100%;box-sizing:border-box;outline:none;';
+            input.style.cssText = 'font-size:15px;font-weight:600;color:#111;background:rgba(0,0,0,.04);border:1px solid rgba(0,0,0,.2);border-radius:6px;padding:2px 8px;width:100%;box-sizing:border-box;outline:none;';
             nameEl.replaceWith(input);
             input.focus();
             input.select();
@@ -546,10 +546,10 @@ function _makePlSection(savedPlaylists) {
         function _plBtn(svgStr, title) {
             const b = document.createElement('button');
             b.title = title;
-            b.style.cssText = 'background:none;border:none;color:rgba(255,255,255,.45);width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:color .15s,background .15s;';
+            b.style.cssText = 'background:none;border:none;color:rgba(0,0,0,0.42);width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:color .15s,background .15s;';
             b.innerHTML = svgStr;
-            b.addEventListener('mouseenter', () => { b.style.color='#fff'; b.style.background='rgba(255,255,255,.08)'; });
-            b.addEventListener('mouseleave', () => { b.style.color='rgba(255,255,255,.45)'; b.style.background='none'; });
+            b.addEventListener('mouseenter', () => { b.style.color='#111'; b.style.background='rgba(0,0,0,.07)'; });
+            b.addEventListener('mouseleave', () => { b.style.color='rgba(0,0,0,0.42)'; b.style.background='none'; });
             return b;
         }
 
@@ -577,7 +577,7 @@ function _makePlSection(savedPlaylists) {
 
         // 확장 영역
         const expandWrap = document.createElement('div');
-        expandWrap.style.cssText = 'max-height:0;overflow:hidden;transition:max-height .35s cubic-bezier(.4,0,.2,1);background:rgba(255,255,255,.03);';
+        expandWrap.style.cssText = 'max-height:0;overflow:hidden;transition:max-height .35s cubic-bezier(.4,0,.2,1);background:#ede9e0;';
         const innerPad = document.createElement('div');
         innerPad.style.cssText = 'padding:12px 14px 14px;';
         expandWrap.appendChild(innerPad);
