@@ -48,13 +48,29 @@ body {
 .login-logo { animation: logoOpIn 0.5s ease-out 0.1s both; }
 #sidebarLogoSvg { animation: logoOpIn 0.4s ease-out both; }
 
-@keyframes logoPulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.18); }
+/* 꽃잎 늘었다 줄었다 애니메이션 */
+@keyframes logoPetalPulse {
+    0%, 100% { transform: scale(1, 1); }
+    40% { transform: scale(1.13, 1.18); }
+    70% { transform: scale(0.97, 0.95); }
 }
-#sidebarLogoSvg.logo-playing {
-    animation: logoPulse 1.6s ease-in-out infinite;
-    transform-origin: center;
+.logo-petal {
+    transform-origin: 625px 660px;
+    transform-box: fill-box;
+}
+.logo-petal.petal-anim {
+    animation: logoPetalPulse 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+/* 재생 중 루프 */
+@keyframes logoPetalLoop {
+    0%, 100% { transform: scale(1, 1); }
+    50% { transform: scale(1.1, 1.15); }
+}
+#sidebarLogoSvg.logo-playing .logo-petal {
+    animation: logoPetalLoop 1.6s ease-in-out infinite;
+    transform-origin: 625px 660px;
+    transform-box: fill-box;
 }
 
 .login-title {
@@ -3365,12 +3381,13 @@ body > .loading-indicator {
 .ct-create-btn:hover:not(:disabled) { background: rgba(0, 0, 0, 0.98); }
 .ct-create-btn:disabled { opacity: 0.35; cursor: default; }
 
-/* + 버튼 (검색 카드 오른쪽, hover 시 표시) */
+/* + 버튼 (검색 카드 오른쪽, 항상 표시) */
 .ct-add-btn {
     right: 6px;
     bottom: 6px;
     top: auto;
     width: 28px; height: 28px;
+    opacity: 1;
 }
 .ct-add-btn.in-tray {
     opacity: 1 !important; /* 이미 담긴 곡은 항상 표시 */

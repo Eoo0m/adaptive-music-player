@@ -588,16 +588,20 @@ function renderMusicMap(canvas, tracks) {
     // 클릭 판정은 mouseup에서 좌표로 직접 계산
     let _mapHoverTrack = null;
 
-    // ── DOM 호버 오버레이 (검색탭 cover-action-btn 재사용) ──
+    // ── DOM 호버 오버레이 ──
     const _hoverOverlay = document.createElement('div');
-    _hoverOverlay.style.cssText = 'position:fixed;pointer-events:none;z-index:200;display:none;';
+    _hoverOverlay.style.cssText = 'position:fixed;pointer-events:auto;z-index:200;display:none;';
     document.body.appendChild(_hoverOverlay);
 
-    let _hoverOverlayTrackKey = null;
+    // 오버레이 위에 마우스가 있는지 추적 → canvas mouseleave 오발화 방지
+    let _overlayHovered = false;
+    _hoverOverlay.addEventListener('mouseenter', () => { _overlayHovered = true; });
+    _hoverOverlay.addEventListener('mouseleave', () => { _overlayHovered = false; _hideHoverOverlay(); });
 
     const _dotsBtn = document.createElement('button');
     _dotsBtn.className = 'cover-action-btn track-dots-btn';
-    _dotsBtn.style.cssText = 'position:absolute;pointer-events:auto;opacity:1;';
+    // % 기반 위치: 커버 크기가 원근효과로 변해도 비례 유지
+    _dotsBtn.style.cssText = 'position:absolute;pointer-events:auto;opacity:1;bottom:8%;left:8%;top:auto;right:auto;';
     _dotsBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>`;
     _dotsBtn.onclick = e => {
         e.stopPropagation();
@@ -606,7 +610,7 @@ function renderMusicMap(canvas, tracks) {
 
     const _playBtn = document.createElement('button');
     _playBtn.className = 'cover-action-btn';
-    _playBtn.style.cssText = 'position:absolute;pointer-events:auto;opacity:1;top:6px;right:6px;padding:9px;';
+    _playBtn.style.cssText = 'position:absolute;pointer-events:auto;opacity:1;top:8%;right:8%;padding:9px;';
     _playBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>`;
     _playBtn.onclick = e => {
         e.stopPropagation();
@@ -623,13 +627,11 @@ function renderMusicMap(canvas, tracks) {
         const { screenX: sx, screenY: sy, screenHalf: half } = item;
         if (!sx) return;
         const size = half * 2;
-        _hoverOverlay.style.display = 'block';
-        _hoverOverlay.style.left = (sx - half) + 'px';
-        _hoverOverlay.style.top  = (sy - half) + 'px';
+        _hoverOverlay.style.left   = (sx - half) + 'px';
+        _hoverOverlay.style.top    = (sy - half) + 'px';
         _hoverOverlay.style.width  = size + 'px';
         _hoverOverlay.style.height = size + 'px';
-        // dots: 왼쪽 하단 (track-dots-btn CSS와 동일: bottom:6px left:6px)
-        _dotsBtn.style.bottom = '6px'; _dotsBtn.style.left = '6px'; _dotsBtn.style.top = 'auto'; _dotsBtn.style.right = 'auto';
+        _hoverOverlay.style.display = 'block';
         _mapHoverTrack = item.track;
     }
 
@@ -644,7 +646,7 @@ function renderMusicMap(canvas, tracks) {
 
     function _updateHoverOverlay(item) {
         if (item && !item.isGhost) { _mapHoverTrack = item.track; _positionHoverOverlay(item); }
-        else _hideHoverOverlay();
+        else if (!_overlayHovered) _hideHoverOverlay();
     }
 
     const onMapDestroy = () => {};
@@ -700,7 +702,7 @@ function renderMusicMap(canvas, tracks) {
             } else mapTooltip.style.display='none';
         }
     });
-    canvas.addEventListener('mouseleave', () => { mousePos={x:-1,y:-1}; hoveredItem=null; if (mapTooltip) mapTooltip.style.display='none'; _updateHoverOverlay(null); });
+    canvas.addEventListener('mouseleave', () => { mousePos={x:-1,y:-1}; hoveredItem=null; if (mapTooltip) mapTooltip.style.display='none'; if (!_overlayHovered) _hideHoverOverlay(); });
     let clickDownItem = null;
     let _singleClickTimer = null;
     canvas.onmousedown = e => {

@@ -1,13 +1,10 @@
 // ===== Logo Animation Replay =====
 function _replayLogoAnim(btn) {
-    const classes = ['sl-arm1', 'sl-arm2', 'sl-bar'];
-    const delays = [0.1, 0.35, 0.6];
-    classes.forEach((cls, i) => {
-        const el = btn.querySelector('.' + cls);
-        if (!el) return;
-        const clone = el.cloneNode(true);
-        el.parentNode.replaceChild(clone, el);
-    });
+    const petal = btn.querySelector('.logo-petal');
+    if (!petal) return;
+    petal.classList.remove('petal-anim');
+    void petal.offsetWidth; // reflow로 애니메이션 리셋
+    petal.classList.add('petal-anim');
 }
 
 // ===== Tab Navigation =====
