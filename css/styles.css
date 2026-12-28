@@ -23,7 +23,7 @@ body {
     justify-content: center;
     align-items: center;
     z-index: var(--z-top);
-    color: var(--color-white)
+    color: var(--color-text-primary)
 }
 
 .login-button {
@@ -113,7 +113,7 @@ body {
     left: 0;
     width: var(--size-sidebar-w);
     height: 100vh;
-    background: rgba(10, 10, 15, 0.95);
+    background: rgba(247, 247, 245, 0.95);
     border-right: 1px solid var(--color-surface-3);
     backdrop-filter: blur(20px);
     z-index: var(--z-nav);
@@ -570,7 +570,7 @@ body {
 }
 .settings-play-mode-btn:hover {
     background: var(--color-surface-3);
-    color: rgba(255,255,255,.8);
+    color: var(--color-text-secondary);
 }
 .settings-play-mode-btn.active {
     border-color: var(--color-text-secondary);
@@ -1203,7 +1203,7 @@ body {
     gap: 16px;
     color: var(--color-text-secondary);
     font-size: var(--font-size-lg);
-    background: rgba(10,10,15,.75);
+    background: rgba(247, 247, 245, 0.80);
     backdrop-filter: blur(4px);
     z-index: 10;
 }
@@ -1715,7 +1715,7 @@ body {
     box-sizing: border-box;
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-lg);
-    background: rgba(10, 10, 14, 0.58);
+    background: rgba(247, 247, 245, 0.85);
     backdrop-filter: blur(14px);
     animation: listItemIn var(--duration-base) ease forwards;
 }
@@ -2510,7 +2510,7 @@ body {
 .recent-search-chip:hover { background: rgba(255,255,255,.14) }
 .recent-search-chip span {
     font-size: var(--font-size-md);
-    color: rgba(255,255,255,.8);
+    color: var(--color-text-secondary);
 }
 .recent-search-chip button {
     background: none;
@@ -3390,7 +3390,7 @@ body > .loading-indicator {
 .ct-pill:hover {
     background: rgba(255, 255, 255, 0.18);
     border-color: rgba(255, 255, 255, 0.28);
-    color: #fff;
+    color: var(--color-text-primary);
 }
 .ct-pill.hidden { display: none !important; }
 .ct-pill.ct-pill-popin {
