@@ -203,7 +203,7 @@ async function showMusicMap() {
 function renderMusicMap(canvas, tracks) {
     if (_mapLoopDestroy) { _mapLoopDestroy(); _mapLoopDestroy = null; }
 
-    const COVER = 140, GAP = 50, LABEL_H = 42, STEP = COVER + GAP;
+    const COVER = 140, GAP = 32, LABEL_H = 42, STEP = COVER + GAP;
     const VSTEP = COVER + LABEL_H + GAP;
 
     window.mapCamTarget = null;
