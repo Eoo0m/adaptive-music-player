@@ -626,9 +626,10 @@ function renderMusicMap(canvas, tracks) {
     function _positionHoverOverlay(item) {
         const { screenX: sx, screenY: sy, screenHalf: half } = item;
         if (!sx) return;
+        const rect = canvas.getBoundingClientRect();
         const size = half * 2;
-        _hoverOverlay.style.left   = (sx - half) + 'px';
-        _hoverOverlay.style.top    = (sy - half) + 'px';
+        _hoverOverlay.style.left   = (rect.left + sx - half) + 'px';
+        _hoverOverlay.style.top    = (rect.top  + sy - half) + 'px';
         _hoverOverlay.style.width  = size + 'px';
         _hoverOverlay.style.height = size + 'px';
         _hoverOverlay.style.display = 'block';
