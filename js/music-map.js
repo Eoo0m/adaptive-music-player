@@ -880,7 +880,7 @@ function renderSearchMap(canvas, tracks, overlay) {
     if (_searchMapLoopDestroy) { _searchMapLoopDestroy(); _searchMapLoopDestroy = null; }
 
     // 커버 고정 크기 (줌 없음)
-    const COVER = 110, GAP = 18, LABEL_H = 30;
+    const COVER = 130, GAP = 32, LABEL_H = 44;
     // 교차식(brick) 배치: 열 간격, 행 간격
     const STEP = COVER + GAP;          // 수평 간격
     const VSTEP = COVER + GAP;         // 수직 간격 (라벨 없이 정사각형에 가깝게)
@@ -1139,28 +1139,23 @@ function renderSearchMap(canvas, tracks, overlay) {
             if (img) { ctx.drawImage(img,-half,-half,size,size); }
             else { ctx.fillStyle='#e8e8e4'; ctx.fill(); }
             if (isHov) { ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(-half,-half,size,size); }
+            ctx.restore();
 
-            // 하단 그라디언트 + 흰 글씨 (커버 안)
+            // 커버 아래 검정 글씨
             const txtAlpha = Math.min(1, Math.max(0, (animT - 0.6) / 0.4)) * e;
             if (txtAlpha > 0) {
-                const lblSz = Math.max(9, size * 0.115);
-                const gradH = size * 0.52;
-                const grad = ctx.createLinearGradient(0, half - gradH, 0, half);
-                grad.addColorStop(0, 'rgba(0,0,0,0)');
-                grad.addColorStop(1, 'rgba(0,0,0,0.68)');
-                ctx.fillStyle = grad;
-                ctx.fillRect(-half, half - gradH, size, gradH);
-
+                const lblSz = Math.max(10, size * 0.115);
+                ctx.save();
                 ctx.globalAlpha = txtAlpha;
-                ctx.textAlign='center'; ctx.textBaseline='bottom';
-                ctx.font=`600 ${lblSz}px -apple-system,sans-serif`;
-                ctx.fillStyle='rgba(255,255,255,0.95)';
-                ctx.fillText(truncCached(ctx, track.title||track.track_name, size*0.9, track.track_key+'t'), 0, half - lblSz*0.4 - 2);
-                ctx.font=`${lblSz*.82}px -apple-system,sans-serif`;
-                ctx.fillStyle='rgba(255,255,255,0.65)';
-                ctx.fillText(truncCached(ctx, track.artist, size*0.9, track.track_key+'a'), 0, half - 3);
+                ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+                ctx.font = `600 ${lblSz}px -apple-system,sans-serif`;
+                ctx.fillStyle = 'rgba(0,0,0,0.82)';
+                ctx.fillText(truncCached(ctx, track.title||track.track_name, size*0.95, track.track_key+'t'), sx, sy + half + 6);
+                ctx.font = `${lblSz * 0.85}px -apple-system,sans-serif`;
+                ctx.fillStyle = 'rgba(0,0,0,0.42)';
+                ctx.fillText(truncCached(ctx, track.artist, size*0.95, track.track_key+'a'), sx, sy + half + 6 + lblSz + 2);
+                ctx.restore();
             }
-            ctx.restore();
 
             if (isHov) {
                 ctx.save(); ctx.translate(sx,sy);
