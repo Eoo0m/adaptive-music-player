@@ -105,6 +105,8 @@ function playerWidgetSetPulse(playing) {
     const widget = document.getElementById('playerWidget');
     if (!widget) return;
     widget.classList.toggle('is-playing', playing);
+    const logo = document.getElementById('sidebarLogoSvg');
+    if (logo) logo.classList.toggle('logo-playing', playing);
 }
 
 function updatePlayerWidget(track, isPlaying) {

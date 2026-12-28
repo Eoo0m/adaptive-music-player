@@ -48,6 +48,15 @@ body {
 .login-logo { animation: logoOpIn 0.5s ease-out 0.1s both; }
 #sidebarLogoSvg { animation: logoOpIn 0.4s ease-out both; }
 
+@keyframes logoPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.18); }
+}
+#sidebarLogoSvg.logo-playing {
+    animation: logoPulse 1.6s ease-in-out infinite;
+    transform-origin: center;
+}
+
 .login-title {
     font-size: var(--font-size-hero);
     font-weight: var(--font-weight-bold);
