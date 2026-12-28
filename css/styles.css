@@ -2752,11 +2752,19 @@ body > .loading-indicator {
 .track-detail-back:hover { opacity: 1; }
 .track-detail-back svg { flex-shrink: 0; }
 
+.track-detail-hero-card {
+    background: var(--color-bg-dark);
+    border-radius: var(--radius-2xl);
+    padding: 16px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05);
+}
+
 .track-detail-selected {
     display: flex;
     align-items: center;
     gap: 16px;
-    margin-bottom: 32px;
+    margin-bottom: 12px;
 }
 .track-detail-selected-cover {
     width: var(--size-sidebar-w);
