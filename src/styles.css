@@ -3,8 +3,8 @@
 body {
     margin: 0;
     padding: 0;
-    height: 100vh;
     background: var(--color-bg);
+    min-height: 100vh;
     font-family: var(--font-family);
     overflow: hidden;
     position: relative;
@@ -2307,6 +2307,7 @@ body {
 }
 #searchBody::-webkit-scrollbar { display: none; }
 #searchBody.hidden { display: none !important; }
+.search-interface.hidden { display: none !important; }
 
 /* Mini search bar mode - 동일 위치 유지 */
 .search-interface.mini {

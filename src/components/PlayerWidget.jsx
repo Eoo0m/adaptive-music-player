@@ -19,27 +19,20 @@ export function PlayerWidget() {
 
     return (
         <div className={`player-widget ${playerIsPlaying ? 'is-playing' : ''}`} id="playerWidget">
-            <div className="player-widget-inner">
-                <div className="player-album-art-wrap">
+            <div className="player-collapsed-view">
+                <button className="player-btn player-play-pause" onClick={togglePlayPause}>
+                    {playerIsPlaying
+                        ? <svg id="playerPauseIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                        : <svg id="playerPlayIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+                    }
+                </button>
+                <div className="player-album-wrap">
                     {cover
-                        ? <img id="playerAlbumArt" className="player-album-art" src={cover} alt={title} />
+                        ? <img id="playerAlbumArt" className="player-album-art" src={cover} alt={title} style={{ display: 'block' }} />
                         : <div id="playerAlbumPlaceholder" className="player-album-placeholder" />
                     }
                 </div>
-                <div className="player-info">
-                    <div className="player-title">{title}</div>
-                    <div className="player-artist">{artist}</div>
-                </div>
-                <div className="player-controls">
-                    <button
-                        className="player-btn player-play-pause"
-                        onClick={togglePlayPause}
-                    >
-                        {playerIsPlaying
-                            ? <svg id="playerPauseIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-                            : <svg id="playerPlayIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
-                        }
-                    </button>
+                <div className="player-next-wrap">
                     <button
                         className="player-btn"
                         id="playerNext"
