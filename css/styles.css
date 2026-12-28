@@ -622,6 +622,7 @@ body {
     align-items: stretch;
     gap: 10px;
     overflow-y: auto;
+    overflow-x: hidden;
 }
 .favorites-view::-webkit-scrollbar { display: none; }
 
