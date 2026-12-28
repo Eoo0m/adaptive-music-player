@@ -115,7 +115,7 @@ export default function App() {
     return (
         <div style={{ display: 'flex', height: '100vh' }}>
             <Sidebar currentTab={currentTab} onTabChange={setCurrentTab} />
-            <main style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
+            <main style={{ flex: 1, overflow: 'hidden', position: 'relative', marginLeft: 'var(--size-sidebar-w)' }}>
                 {currentTab === 'search' && <SearchTab />}
                 {currentTab === 'favorites' && <FavoritesTab />}
                 {currentTab === 'map' && <MusicMap />}
