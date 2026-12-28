@@ -1352,40 +1352,16 @@ function showMapIntro() {
         const actions = document.createElement('div');
         actions.className = 'map-result-actions';
 
-        const heart = document.createElement('button');
-        heart.className = 'map-result-heart' + (favKeys.has(track.track_key) ? ' active' : '');
-        heart.textContent = favKeys.has(track.track_key) ? '♥' : '♡';
-        heart.onclick = async e => {
+        const dotsBtn = document.createElement('button');
+        dotsBtn.className = 'map-result-play';
+        dotsBtn.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>`;
+        dotsBtn.onclick = e => {
             e.stopPropagation();
-            const token = authToken;
-            if (!token) { alert('로그인이 필요합니다.'); return; }
-            const isFav = favKeys.has(track.track_key);
-            try {
-                await fetch(`${API}/favorites`, {
-                    method: isFav ? 'DELETE' : 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({ track_key: track.track_key })
-                });
-                if (isFav) { favKeys.delete(track.track_key); heart.className = 'map-result-heart'; heart.textContent = '♡'; }
-                else { favKeys.add(track.track_key); heart.className = 'map-result-heart active'; heart.textContent = '♥'; }
-                if (typeof lastFavorites !== 'undefined') {
-                    if (isFav) lastFavorites = lastFavorites.filter(f => f.track_key !== track.track_key);
-                    else lastFavorites.push({ track_key: track.track_key, title: track.title || track.track, artist: track.artist });
-                }
-            } catch(e) { alert('찜 처리 실패'); }
+            const t = { track_key: track.track_key, track: track.title || track.track, title: track.title || track.track, artist: track.artist, cover_image_url: track.cover_image_url, apple_music_id: track.apple_music_id };
+            _openTrackMenu(e, t, dotsBtn, {});
         };
 
-        const play = document.createElement('button');
-        play.className = 'map-result-play';
-        play.textContent = '▶';
-        play.title = 'YouTube';
-        play.onclick = e => {
-            e.stopPropagation();
-            window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent((track.title || track.track) + ' ' + track.artist)}`, '_blank');
-        };
-
-        actions.appendChild(heart);
-        actions.appendChild(play);
+        actions.appendChild(dotsBtn);
         item.appendChild(cover);
         item.appendChild(info);
         item.appendChild(actions);
