@@ -593,9 +593,8 @@ function renderMusicMap(canvas, tracks) {
         if (!sx) return;
         const size = half * 2;
 
-        // 버튼 반지름: 검색 그리드 카드와 동일한 느낌 (커버의 ~15%)
-        const btnR = Math.max(14, size * 0.15);
-        const pad = btnR * 0.55; // 커버 모서리에서의 여백
+        const btnR = Math.max(14, size * 0.13);
+        const pad = size * 0.08; // 커버 모서리 기준 동일 여백
         const btnBg = 'rgba(100,100,100,0.55)';
 
         function drawCircleBtn(cx, cy) {
@@ -619,7 +618,7 @@ function renderMusicMap(canvas, tracks) {
         ctx.closePath(); ctx.fill();
         ctx.restore();
 
-        // ── 왼쪽 하단: dots (가로 3개, 검색탭과 동일) ──
+        // ── 왼쪽 하단: dots (세로 3개, 검색탭과 동일) ──
         const dotsCx = sx - half + pad + btnR;
         const dotsCy = sy + half - pad - btnR;
         drawCircleBtn(dotsCx, dotsCy);
@@ -627,7 +626,7 @@ function renderMusicMap(canvas, tracks) {
         ctx.fillStyle = 'rgba(255,255,255,0.95)';
         [-1, 0, 1].forEach(i => {
             ctx.beginPath();
-            ctx.arc(dotsCx + i * dotR * 2.8, dotsCy, dotR, 0, Math.PI * 2);
+            ctx.arc(dotsCx, dotsCy + i * dotR * 2.8, dotR, 0, Math.PI * 2);
             ctx.fill();
         });
 
