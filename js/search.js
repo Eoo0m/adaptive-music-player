@@ -586,7 +586,7 @@ function _makeTrackCard(r) {
             </button>
         </div>
     `;
-    onClickOrDblClick(card, () => _animateCardToDetail(card, r), () => openTrackOnYouTube(r));
+    onClickOrDblClick(card, () => _openTrackDetail(r), () => openTrackOnYouTube(r));
     return card;
 }
 
