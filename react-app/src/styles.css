@@ -389,37 +389,45 @@ body {
     letter-spacing: .05em;
     align-self: flex-start;
 }
-.player-exp-tracks {
+.player-exp-queues {
     display: flex;
     flex-direction: column;
     gap: 6px;
     width: 100%;
+    padding: 2px 0 4px;
 }
-.player-exp-track-item {
+.player-exp-queue-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    border-radius: var(--radius-md);
-    padding: 3px;
-    transition: background .15s;
+    gap: 6px;
 }
-.player-exp-track-item:hover { background: var(--color-surface-3); }
-.player-exp-track-cover {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-sm);
-    object-fit: cover;
+.player-exp-queue-icon {
     flex-shrink: 0;
-    background: var(--color-surface-3);
+    color: var(--color-text-tertiary);
+    display: flex;
+    align-items: center;
 }
-.player-exp-track-name {
-    font-size: 11px;
-    color: var(--color-text-secondary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.player-exp-queue-covers {
+    display: flex;
+    gap: 4px;
     flex: 1;
+}
+.player-exp-queue-cover {
+    flex: 1;
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--color-surface-3);
+    transition: opacity .15s;
+}
+.player-exp-queue-cover:hover { opacity: .75; }
+.player-exp-queue-cover img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.player-exp-queue-cover.skeleton {
+    animation: shimmer 1.4s infinite;
+    cursor: default;
 }
 
 @media (max-width: 768px) { .player-widget { display: none !important; } }

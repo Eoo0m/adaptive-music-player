@@ -106,49 +106,63 @@ export function PlayerWidget() {
             }
           </button>
 
-          {loadingRecs ? (
-            <div className="search-loading-dots" style={{ padding: '8px 0' }}><span/><span/><span/></div>
-          ) : (
-            <>
-              {nextTracks.length > 0 && (
-                <>
-                  <div className="player-exp-section-label">유사곡</div>
-                  <div className="player-exp-tracks">
-                    {nextTracks.map(t => (
-                      <div key={t.track_key} className="player-exp-track-item" onClick={() => play(t)} title={`${t.title || ''} - ${t.artist || ''}`}>
-                        {t.cover_image_url
-                          ? <img src={t.cover_image_url} alt="" className="player-exp-track-cover" />
-                          : <div className="player-exp-track-cover" style={{ background: 'var(--color-surface-3)' }} />
-                        }
-                        <div className="player-exp-track-name">{t.title || t.track || ''}</div>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-              {dynTracks.length > 0 && (
-                <>
-                  <div className="player-exp-section-label">다이나믹</div>
-                  <div className="player-exp-tracks">
-                    {dynTracks.map(t => (
-                      <div key={t.track_key} className="player-exp-track-item" onClick={() => play(t)} title={`${t.title || ''} - ${t.artist || ''}`}>
-                        {t.cover_image_url
-                          ? <img src={t.cover_image_url} alt="" className="player-exp-track-cover" />
-                          : <div className="player-exp-track-cover" style={{ background: 'var(--color-surface-3)' }} />
-                        }
-                        <div className="player-exp-track-name">{t.title || t.track || ''}</div>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-              {nextTracks.length === 0 && dynTracks.length === 0 && !loadingRecs && (
-                <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', textAlign: 'center', padding: '8px 4px' }}>
-                  취향지도 로드 후 표시됩니다
-                </div>
-              )}
-            </>
-          )}
+          {/* 유사곡/다이나믹 — 2줄 커버 그리드 */}
+          <div className="player-exp-queues">
+            {/* 유사곡 줄 */}
+            <div className="player-exp-queue-row">
+              <div className="player-exp-queue-icon" title="유사곡">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="5,4 15,12 5,20"/><polygon points="13,4 23,12 13,20"/>
+                </svg>
+              </div>
+              <div className="player-exp-queue-covers">
+                {loadingRecs
+                  ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="player-exp-queue-cover skeleton" />)
+                  : nextTracks.slice(0, 4).map(t => (
+                    <div
+                      key={t.track_key}
+                      className="player-exp-queue-cover"
+                      onClick={() => play(t)}
+                      title={`${t.title || ''} — ${t.artist || ''}`}
+                    >
+                      {t.cover_image_url
+                        ? <img src={t.cover_image_url} alt="" />
+                        : null
+                      }
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+
+            {/* 다이나믹 줄 */}
+            <div className="player-exp-queue-row">
+              <div className="player-exp-queue-icon" title="다이나믹">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+                  <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+                </svg>
+              </div>
+              <div className="player-exp-queue-covers">
+                {loadingRecs
+                  ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="player-exp-queue-cover skeleton" />)
+                  : dynTracks.slice(0, 4).map(t => (
+                    <div
+                      key={t.track_key}
+                      className="player-exp-queue-cover"
+                      onClick={() => play(t)}
+                      title={`${t.title || ''} — ${t.artist || ''}`}
+                    >
+                      {t.cover_image_url
+                        ? <img src={t.cover_image_url} alt="" />
+                        : null
+                      }
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+          </div>
         </>
       ) : (
         /* ── 기본 뷰 ── */
