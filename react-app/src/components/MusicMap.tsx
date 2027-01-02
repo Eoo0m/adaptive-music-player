@@ -291,7 +291,7 @@ export function MusicMap() {
             e.preventDefault();
             const t = transformRef.current;
             if (e.ctrlKey) {
-                const rect = el.getBoundingClientRect();
+                const rect = el!.getBoundingClientRect();
                 const cx = e.clientX - rect.left;
                 const cy = e.clientY - rect.top;
                 const newK = Math.max(0.4, Math.min(2.0, t.k * (1 - e.deltaY * 0.005)));

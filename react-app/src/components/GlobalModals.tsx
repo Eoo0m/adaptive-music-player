@@ -114,8 +114,6 @@ function CollectionModal({ track, onClose }: { track: Track; onClose: () => void
     setAdding(null);
   }
 
-  const title = track.title || track.track_name || track.track || '';
-
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-sheet" onClick={e => e.stopPropagation()}>

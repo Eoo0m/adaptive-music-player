@@ -12,7 +12,6 @@ import {
   removeFavorite,
   API_BASE,
 } from '../api';
-import { TrackCard } from '../components/TrackCard';
 import { ctToggleTrack, ctIsInTray, ctIsOpen, ctSetOpen, ctSubscribe } from '../components/CollectionTray';
 import { openCommentModal, openCollectionModal } from '../components/GlobalModals';
 import type { Track } from '../types';
@@ -316,7 +315,7 @@ export function SearchTab({ hidden }: Props) {
   const [loading, setLoading] = useState(false);
   const [homeTracks, setHomeTracks] = useState<Track[]>([]);
   const [autocomplete, setAutocomplete] = useState<string[]>([]);
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [_recentSearches, setRecentSearches] = useState<string[]>([]);
   const [querySuggestions, setQuerySuggestions] = useState<Array<{ query: string; tracks: Track[] }>>([]);
   const [ctOpen, setCtOpen] = useState(() => ctIsOpen());
 

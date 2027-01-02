@@ -14,7 +14,6 @@ import {
   logAction,
 } from '../api';
 import { openCommentModal, openCollectionModal } from '../components/GlobalModals';
-import { TrackCard } from '../components/TrackCard';
 import { useMusicKit } from '../hooks/useMusicKit';
 import type { Track, Playlist } from '../types';
 
@@ -114,7 +113,7 @@ function SegmentBar({
   ];
   return (
     <div className="fav-segment-bar">
-      {items.map((item, i) => (
+      {items.map((item) => (
         <button
           key={item.id}
           className={`fav-segment-btn${tab === item.id ? ' active' : ''}`}
