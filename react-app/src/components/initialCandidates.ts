@@ -43,21 +43,32 @@ export function initialCandidates(ranked: Track[], saved: Track[]) {
   return [...picks, ...uniqueTracks(pool, picks)].slice(0, GRID_SIZE);
 }
 
+export function shuffledSlots(random = Math.random) {
+  const order = Array.from({ length: GRID_SIZE }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
 export function replaceCandidates(
-  visible: Track[], saved: Track[], similar: Track[], pool: Track[], anchor: string,
+  visible: Track[], saved: Track[], similar: Track[], pool: Track[], order: number[],
 ) {
   const fresh = uniqueTracks([...similar, ...pool], [...saved, ...visible]);
   const next = [...visible];
   const selected = new Set(saved.map(t => t.track_key));
-  const start = Math.max(0, visible.findIndex(t => t.track_key === anchor));
-  // 클릭한 자리부터 한 칸씩 건너뛰어 나머지 카드 위치는 유지한다.
+  // 저장한 곡과 빈칸을 먼저 채우고 남은 교체 자리는 무작위로 고른다.
   const slots = new Set<number>();
   visible.forEach((t, i) => { if (selected.has(t.track_key)) slots.add(i); });
-  for (let i = 0; i < GRID_SIZE; i += 2) slots.add((start + i) % GRID_SIZE);
   for (let i = visible.length; i < GRID_SIZE; i++) slots.add(i);
+  for (const slot of order) {
+    if (slots.size >= REPLACE_COUNT) break;
+    slots.add(slot);
+  }
   let index = 0;
   for (const slot of slots) {
-    if (index >= Math.max(REPLACE_COUNT, GRID_SIZE - visible.length) || !fresh[index]) break;
+    if (!fresh[index]) break;
     next[slot] = fresh[index++];
   }
   return next.filter(t => !selected.has(t.track_key));

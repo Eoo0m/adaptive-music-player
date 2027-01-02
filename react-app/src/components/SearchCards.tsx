@@ -25,13 +25,13 @@ export function SearchGridCover({ track, children }: { track: Track; children?: 
 
 export function QuerySuggestSection({ suggestions, label, onChoose }: {
   suggestions: QuerySuggestion[];
-  label: string;
+  label?: string;
   onChoose: (suggestion: QuerySuggestion) => void;
 }) {
   if (!suggestions.length) return null;
   return (
     <section className="query-suggest-section">
-      <div className="search-section-label search-home-label">{label}</div>
+      {label && <div className="search-section-label search-home-label">{label}</div>}
       <div className="query-suggest-cards">
         {suggestions.slice(0, 3).map(s => (
           <QuerySuggestCard key={s.query} {...s} onClick={() => onChoose(s)} />
