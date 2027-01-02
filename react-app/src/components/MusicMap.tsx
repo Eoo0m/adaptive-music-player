@@ -368,12 +368,17 @@ export function MusicMap() {
         };
     }, [loading]);
 
+    // 확장 중 전역 잠금 — true면 모든 타일 인터랙션 차단
+    const expandingRef = useRef(false);
+
     const handlePlay = useCallback((track: Track) => {
+        if (expandingRef.current) return;
         logAction('play', { selected_track_key: track.track_key }, authToken);
         play(track);
     }, [play, authToken]);
 
     const handleFav = useCallback(async (track: Track) => {
+        if (expandingRef.current) return;
         if (!authToken) return;
         const wasFav = favRef.current.some(f => f.track_key === track.track_key);
         toggleFavoriteOptimistic(track);
@@ -383,12 +388,10 @@ export function MusicMap() {
         } catch { toggleFavoriteOptimistic(track); }
     }, [authToken, toggleFavoriteOptimistic]);
 
-    const expandingRef = useRef<Set<string>>(new Set());
-
     const handleRecommend = useCallback(async (track: Track) => {
         if (!authToken) return;
-        if (expandingRef.current.has(track.track_key)) return;
-        expandingRef.current.add(track.track_key);
+        if (expandingRef.current) return;
+        expandingRef.current = true;
 
         const EXPAND = 20;
         const cur = itemsRef.current;
@@ -472,12 +475,13 @@ export function MusicMap() {
             // 실패 시 ghost 제거
             setItems(prev => prev.filter(i => !i.track.track_key.startsWith('__ghost_')));
             console.error('recommend failed', e);
+        } finally {
+            expandingRef.current = false;
         }
-
-        expandingRef.current.delete(track.track_key);
     }, [authToken]);
 
     const handleDots = useCallback((track: Track, x: number, y: number) => {
+        if (expandingRef.current) return;
         setMenuState({ track, x, y });
     }, []);
 
