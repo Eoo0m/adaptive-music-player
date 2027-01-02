@@ -72,7 +72,7 @@ export function PlayerWidget() {
 
   if (!playerCurrentTrack) return null;
 
-  const mapActive = currentTab === 'map' && !!lastMapData;
+  const mapActive = !!lastMapData;
   const coverUrl = playerCurrentTrack.cover_image_url || '';
   const title = playerCurrentTrack.title || playerCurrentTrack.track || '';
   const artist = playerCurrentTrack.artist || '';
