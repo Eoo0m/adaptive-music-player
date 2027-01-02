@@ -470,7 +470,7 @@ export function SearchTab({ hidden }: Props) {
             )}
             {/* ct-pill: 컬렉션 트레이 열기 버튼 (바닐라 검색창 옆 pill) */}
             <button
-              className={`ct-pill${ctOpen ? ' ct-pill-open' : ''}${ctCount === 0 ? ' hidden' : ''}`}
+              className={`ct-pill${ctOpen ? ' ct-pill-open' : ''}`}
               id="ctPill"
               onClick={() => ctSetOpen(!ctOpen)}
               title="컬렉션 만들기"
