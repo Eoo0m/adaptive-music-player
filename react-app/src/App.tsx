@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { useAuth } from './hooks/useAuth';
-import { useMusicKit } from './hooks/useMusicKit';
 import { fetchFavorites, fetchMyPlaylists, fetchLatestMap } from './api';
 import { CaroLogo } from './components/CaroLogo';
 import { PlayerWidget } from './components/PlayerWidget';
@@ -184,19 +183,6 @@ function SettingsTab() {
   );
 }
 
-// ── Global event handler for canvas play events ────────────────────────────────
-
-function GlobalEventHandler() {
-  const { play } = useMusicKit();
-  useEffect(() => {
-    const handler = (e: Event) => {
-      play((e as CustomEvent).detail);
-    };
-    window.addEventListener('caro:playTrack', handler);
-    return () => window.removeEventListener('caro:playTrack', handler);
-  }, [play]);
-  return null;
-}
 
 // ── App ────────────────────────────────────────────────────────────────────────
 
@@ -231,7 +217,6 @@ export default function App() {
 
   return (
     <>
-      <GlobalEventHandler />
       <Sidebar currentTab={currentTab} onTabChange={setCurrentTab} />
       <SearchTab hidden={currentTab !== 'search'} />
       {currentTab === 'favorites' && <FavoritesTab />}

@@ -341,6 +341,7 @@ function PlaylistRow({ pl, onRename, onDelete }: {
   onDelete: (pl: Playlist) => void;
 }) {
   const { setCurrentPlaylistQueue } = useStore();
+  const { play } = useMusicKit();
   const [expanded, setExpanded] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [nameVal, setNameVal] = useState(pl.name);
@@ -365,8 +366,7 @@ function PlaylistRow({ pl, onRename, onDelete }: {
     e.stopPropagation();
     if (!pl.tracks?.length) return;
     setCurrentPlaylistQueue(pl.tracks, 0);
-    const event = new CustomEvent('caro:playTrack', { detail: pl.tracks[0] });
-    window.dispatchEvent(event);
+    play(pl.tracks[0]);
   }
 
   const coverTracks = pl.tracks?.filter(t => t.cover_image_url) ?? [];

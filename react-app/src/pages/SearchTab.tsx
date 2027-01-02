@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useStore } from '../store';
+import { useMusicKit } from '../hooks/useMusicKit';
 import {
   smartSearch,
   fetchAutocomplete,
@@ -177,6 +178,7 @@ interface TrackDetailProps {
 
 function TrackDetailPanel({ track, onBack, onOpenDetail }: TrackDetailProps) {
   const { authToken, lastFavorites, toggleFavoriteOptimistic } = useStore();
+  const { play } = useMusicKit();
   const [recs, setRecs] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
   const [comment, setComment] = useState('');
@@ -204,8 +206,7 @@ function TrackDetailPanel({ track, onBack, onOpenDetail }: TrackDetailProps) {
   }
 
   function handlePlay() {
-    const event = new CustomEvent('caro:playTrack', { detail: track });
-    window.dispatchEvent(event);
+    play(track);
     logAction('play', { track_key: track.track_key }, authToken);
   }
 
