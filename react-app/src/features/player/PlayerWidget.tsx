@@ -5,7 +5,7 @@ import { fetchNextTrack } from '../../api';
 import type { Track } from '../../types';
 
 export function PlayerWidget() {
-  const { playerCurrentTrack, playerIsPlaying, currentTab, lastMapData, authToken, prefetchCache } = useStore();
+  const { playerCurrentTrack, playerIsPlaying, lastMapData, authToken, prefetchCache } = useStore();
   const { togglePlayPause, nextSimilar, dynamicNext, play } = useMusicKit();
   const [expanded, setExpanded] = useState(false);
   const [bump, setBump] = useState<'' | 'bump' | 'bump-track'>('');
