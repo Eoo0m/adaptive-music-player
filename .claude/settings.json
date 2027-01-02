@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wc -l /Users/eomjoonseo/caro/adaptive-music-player/js/*.js /Users/eomjoonseo/caro/adaptive-music-player/css/*.css /Users/eomjoonseo/caro/adaptive-music-player/app.html)",
+      "Bash(find /Users/eomjoonseo/caro/adaptive-music-player -name *.js -o -name *.jsx)",
+      "Bash(git worktree:*)",
+      "Bash(git merge:*)"
+    ],
+    "additionalDirectories": [
+      "/Users/eomjoonseo/caro/adaptive-music-player-react/src/hooks",
+      "/Users/eomjoonseo/caro/adaptive-music-player-react/src",
+      "/Users/eomjoonseo/caro/adaptive-music-player-backend"
+    ]
+  }
+}

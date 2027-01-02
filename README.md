@@ -1,91 +1,16 @@
+# React + Vite
 
-# 🎧 Caro — Adaptive Music Recommendation Player
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
->https://caromusic.kr
+Currently, two official plugins are available:
 
-<img width="588" height="510" alt="Screenshot 2025-11-26 at 3 11 39 PM" src="https://github.com/user-attachments/assets/4620573d-a787-4377-b68a-949ebb9bd2a8" />
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
----
+## React Compiler
 
-## system architecture
-<img width="378" height="238" alt="image" src="https://github.com/user-attachments/assets/cf21609d-728a-4a57-be32-16e3247cf84e" />
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
+## Expanding the Oxlint configuration
 
-
-## Embedding(Contrastive Learning)
-
-대조학습 기반 트랙 임베딩 학습
-
-<img width="499" height="342" alt="image" src="https://github.com/user-attachments/assets/bc434300-790c-4726-86e0-68ec2aabd536" />
-
-
-
-
-> $\ell_i = -\log\sum_{j\in P_i} p(j\mid i)
-= \log\sum_{k\neq i}e^{s_{ik}} - \log\sum_{j\in P_i}e^{s_{ij}}$
-
-
-**linear evaluation:**
-
-task: spotify genre 400여개 기준 genre prediction
-
-**Top-1 Acc: 0.6207, Top-5 Acc: 0.8856을 달성.**
-
----
-
-
-## **Frontend (Cloudflare Pages)**
-
-- GitHub Repo → Cloudflare Pages 자동 배포
-- Pure HTML/CSS/JS 기반 iPod-style Player UI
-- OAuth Access Token → Web Playback SDK 연동
-
----
-
-
-## Backend (Node.js api server)
-
-환경: PM2, Nginx Reverse Proxy, Ubuntu(Naver Cloud)
-
-
-### **🎯GET /login**
-
-**Spotify OAuth 로그인 시작**
-
-### **🎯GET /callback?code=…**
-
-**Spotify authorization code → access_token 교환**
-
-### **🎯POST /search-songs**
-
-**제목·아티스트 검색 → Supabase RPC(search_tracks_by_title)**
-
-### **🎯POST /recommend**
-
-**track_key 기반 유사 트랙 추천 → Supabase RPC(match_tracks_by_key)**
-
-### **🎯POST /find-spotify-tracks**
-
-**트랙  key→ Spotify 트랙 URI 매핑**
-
-### **🎯GET /health**
-
----
-
-## Database (Supabase PostgreSQL + RPC 함수)
-
-| **track_key** | **embeddings** | **artist** | **song_title** | **pos_count** | **album** |
-| --- | --- | --- | --- | --- | --- |
-| **3QaPy1KgI7nu9FJEQUgn6h** | **[0.12,0.32…]** | **Billie Eilish** | **WILDFLOWER**| **668** | **HIT ME HARD AND SOFT** |
-
-### **🎯match_tracks_by_key**
-
-“임베딩 기반 유사도 계산” 수행
-
-- 입력: track_key
-- 출력: (추천 후보 30개)
-
-### **🎯search_songs**
-
-- 입력: 텍스트 쿼리
-- 출력: track_key 리스트
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
