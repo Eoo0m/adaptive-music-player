@@ -30,6 +30,10 @@ export function ctIsOpen(): boolean {
   return _ctOpen;
 }
 
+export function ctTrackCount(): number {
+  return _ctTracks.length;
+}
+
 export function ctSetOpen(open: boolean) {
   _ctOpen = open;
   notifyCtListeners();

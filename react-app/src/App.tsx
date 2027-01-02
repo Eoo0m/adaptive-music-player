@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { useAuth } from './hooks/useAuth';
+import { useMusicKit } from './hooks/useMusicKit';
 import { fetchFavorites, fetchMyPlaylists, fetchLatestMap } from './api';
 import { CaroLogo } from './components/CaroLogo';
 import { PlayerWidget } from './components/PlayerWidget';

@@ -13,7 +13,7 @@ import {
   removeFavorite,
   API_BASE,
 } from '../api';
-import { ctToggleTrack, ctIsInTray, ctIsOpen, ctSetOpen, ctSubscribe } from '../components/CollectionTray';
+import { ctToggleTrack, ctIsInTray, ctIsOpen, ctSetOpen, ctSubscribe, ctTrackCount } from '../components/CollectionTray';
 import { openCommentModal, openCollectionModal } from '../components/GlobalModals';
 import type { Track } from '../types';
 
@@ -319,10 +319,14 @@ export function SearchTab({ hidden }: Props) {
   const [_recentSearches, setRecentSearches] = useState<string[]>([]);
   const [querySuggestions, setQuerySuggestions] = useState<Array<{ query: string; tracks: Track[] }>>([]);
   const [ctOpen, setCtOpen] = useState(() => ctIsOpen());
+  const [ctCount, setCtCount] = useState(() => ctTrackCount());
 
   // Subscribe to CollectionTray open state
   useEffect(() => {
-    return ctSubscribe(() => setCtOpen(ctIsOpen()));
+    return ctSubscribe(() => {
+      setCtOpen(ctIsOpen());
+      setCtCount(ctTrackCount());
+    });
   }, []);
 
   // Navigation stack: 'home' | { type: 'detail'; track: Track }
@@ -466,7 +470,7 @@ export function SearchTab({ hidden }: Props) {
             )}
             {/* ct-pill: 컬렉션 트레이 열기 버튼 (바닐라 검색창 옆 pill) */}
             <button
-              className={`ct-pill${ctOpen ? ' ct-pill-open' : ''}`}
+              className={`ct-pill${ctOpen ? ' ct-pill-open' : ''}${ctCount === 0 ? ' hidden' : ''}`}
               id="ctPill"
               onClick={() => ctSetOpen(!ctOpen)}
               title="컬렉션 만들기"
