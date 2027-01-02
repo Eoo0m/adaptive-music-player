@@ -411,15 +411,13 @@ body {
     align-items: center;
 }
 .player-exp-queue-covers {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 4px;
     flex: 1;
 }
 .player-exp-queue-cover {
-    width: 100%;
-    height: 44px;
-    flex-shrink: 0;
+    aspect-ratio: 1;
     border-radius: var(--radius-sm);
     overflow: hidden;
     cursor: pointer;
