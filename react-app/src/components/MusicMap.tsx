@@ -87,7 +87,7 @@ function TrackTile({ item, transform, onPlay, onDots, onExpand, onFav, isFav, di
     const size = COVER * pf;
     const offset = (COVER - size) / 2;
     // 바닐라: btnSize = max(20, size*0.28), iconSize = max(10, btnSize*0.55)
-    const btnSize = Math.max(20, Math.round(size * 0.28));
+    const btnSize = Math.max(18, Math.round(size * 0.23));
     const iconSize = Math.max(10, Math.round(btnSize * 0.55));
     const btnStyle = { width: btnSize, height: btnSize };
 
