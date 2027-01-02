@@ -438,7 +438,11 @@ export function MusicMap() {
                 px: col * STEP - colOffset * STEP,
                 py: row * VSTEP - rowOffset * VSTEP,
             }));
-            return [...kept, ...ghosts];
+            const result = [...kept, ...ghosts];
+            const pos = result.map(i => `${i.col},${i.row}`);
+            const dupPos = pos.filter((k, idx) => pos.indexOf(k) !== idx);
+            if (dupPos.length) console.error('[ghost] duplicate col,row:', dupPos, result.filter(i => dupPos.includes(`${i.col},${i.row}`)).map(i => i.track.track_key));
+            return result;
         });
 
         // 카메라 이동
@@ -459,12 +463,11 @@ export function MusicMap() {
                     .map(i => i.track.track_key));
 
                 const placedCells = cells.slice(0, recs.length);
-                const placedCellSet = new Set(placedCells.map(([c, r]) => `${c},${r}`));
-
-                // ghost 및 동시 확장으로 같은 셀에 이미 들어간 아이템 제거 (커버 겹침 방지)
+                // ghost 및 확장 셀 전체 제거 (recs 미배치 셀도 포함)
+                const allCellSet = new Set(cells.map(([c, r]) => `${c},${r}`));
                 const base = prev.filter(i =>
                     !i.track.track_key.startsWith('__ghost_') &&
-                    !placedCellSet.has(`${i.col},${i.row}`)
+                    !allCellSet.has(`${i.col},${i.row}`)
                 );
 
                 const newItems: GridItem[] = placedCells.map(([col, row], i) => {
@@ -477,7 +480,11 @@ export function MusicMap() {
                     };
                 });
 
-                return [...base, ...newItems];
+                const result = [...base, ...newItems];
+                const pos = result.map(i => `${i.col},${i.row}`);
+                const dupPos = pos.filter((k, idx) => pos.indexOf(k) !== idx);
+                if (dupPos.length) console.error('[real] duplicate col,row:', dupPos, result.filter(i => dupPos.includes(`${i.col},${i.row}`)).map(i => i.track.track_key));
+                return result;
             });
         } catch (e) {
             // 실패 시 ghost 제거
