@@ -173,7 +173,7 @@ export function useMusicKit() {
       return;
     }
 
-    if (currentTab !== 'map' || !lastMapData) return;
+    if (!lastMapData) return;
     logAction('next_similar', { selected_track_key: playerCurrentTrack.track_key }, authToken);
     const cacheKey = `next-track:${playerCurrentTrack.track_key}`;
     const cached = prefetchCache[cacheKey];
@@ -196,7 +196,7 @@ export function useMusicKit() {
   }, [playerCurrentTrack, currentTab, lastMapData, authToken, prefetchCache, deletePrefetchCache, play, currentPlaylistQueue, currentPlaylistIndex, setCurrentPlaylistQueue]);
 
   const dynamicNext = useCallback(async () => {
-    if (!playerCurrentTrack || currentTab !== 'map' || !lastMapData) return;
+    if (!playerCurrentTrack || !lastMapData) return;
     logAction('next_dynamic', { selected_track_key: playerCurrentTrack.track_key }, authToken);
     const cacheKey = `dynamic-next:${playerCurrentTrack.track_key}`;
     const cached = prefetchCache[cacheKey];

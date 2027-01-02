@@ -12,6 +12,15 @@ export function PlayerWidget() {
   const [nextTracks, setNextTracks] = useState<Track[]>([]);
   const [dynTracks, setDynTracks] = useState<Track[]>([]);
   const [loadingRecs, setLoadingRecs] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  // 비동기 버튼 작업 완료 전까지 중복 클릭 방지
+  const withLock = (fn: () => Promise<void> | void) => async () => {
+    if (pending) return;
+    setPending(true);
+    try { await fn(); }
+    finally { setPending(false); }
+  };
   const prevTrackRef = useRef(playerCurrentTrack?.track_key);
 
   useEffect(() => {
@@ -99,7 +108,7 @@ export function PlayerWidget() {
             <div className="player-exp-title">{title}</div>
             <div className="player-exp-artist">{artist}</div>
           </div>
-          <button className="player-btn player-exp-play-btn" onClick={togglePlayPause}>
+          <button className="player-btn player-exp-play-btn" disabled={pending} onClick={withLock(togglePlayPause)}>
             {playerIsPlaying
               ? <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
               : <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
@@ -122,7 +131,7 @@ export function PlayerWidget() {
                     <div
                       key={t.track_key}
                       className="player-exp-queue-cover"
-                      onClick={() => play(t)}
+                      onClick={withLock(() => play(t))}
                       title={`${t.title || ''} — ${t.artist || ''}`}
                     >
                       {t.cover_image_url
@@ -150,7 +159,7 @@ export function PlayerWidget() {
                     <div
                       key={t.track_key}
                       className="player-exp-queue-cover"
-                      onClick={() => play(t)}
+                      onClick={withLock(() => play(t))}
                       title={`${t.title || ''} — ${t.artist || ''}`}
                     >
                       {t.cover_image_url
@@ -179,7 +188,7 @@ export function PlayerWidget() {
             <div className="player-track-artist">{artist}</div>
           </div>
 
-          <button className="player-btn" onClick={togglePlayPause} aria-label={playerIsPlaying ? '일시정지' : '재생'}>
+          <button className="player-btn" disabled={pending} onClick={withLock(togglePlayPause)} aria-label={playerIsPlaying ? '일시정지' : '재생'}>
             {playerIsPlaying
               ? <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
               : <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
@@ -188,8 +197,8 @@ export function PlayerWidget() {
 
           <button
             className="player-btn"
-            disabled={!mapActive}
-            onClick={() => { setBump('bump'); nextSimilar(); }}
+            disabled={!mapActive || pending}
+            onClick={withLock(async () => { setBump('bump'); await nextSimilar(); })}
             title="유사곡"
           >
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -199,8 +208,8 @@ export function PlayerWidget() {
 
           <button
             className="player-btn"
-            disabled={!mapActive}
-            onClick={() => { setBump('bump'); dynamicNext(); }}
+            disabled={!mapActive || pending}
+            onClick={withLock(async () => { setBump('bump'); await dynamicNext(); })}
             title="다이나믹"
           >
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

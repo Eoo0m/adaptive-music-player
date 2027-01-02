@@ -396,7 +396,7 @@ export function MusicMap() {
         const EXPAND = 20;
         const cur = itemsRef.current;
         const origin = cur.find(i => i.track.track_key === track.track_key);
-        if (!origin) { expandingRef.current.delete(track.track_key); return; }
+        if (!origin) { expandingRef.current = false; return; }
 
         const { col: centerCol, row: centerRow, colOffset, rowOffset } = origin;
 
