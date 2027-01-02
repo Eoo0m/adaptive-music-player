@@ -1,4 +1,4 @@
-import type { Track, MapData, Playlist } from '../types';
+import type { Track, MapData, Playlist, QuerySuggestion } from '../types';
 
 export const API_BASE = import.meta.env.DEV ? '/api' : 'https://api.caromusic.kr';
 
@@ -115,7 +115,7 @@ export async function deleteComment(commentId: string, token: string) {
 // ── Search ────────────────────────────────────────────────────────────────────
 
 export async function smartSearch(query: string, token: string | null) {
-  return apiFetch<{ entity_results: Track[]; mood_results: Track[]; query_suggestions?: { query: string; tracks: Track[] }[] }>(
+  return apiFetch<{ entity_results: Track[]; mood_results: Track[]; query_suggestions?: QuerySuggestion[] }>(
     '/smart-search',
     { method: 'POST', body: JSON.stringify({ query, entity_limit: 10, mood_top_k: 40, mood_candidates: 100 }) },
     token
@@ -138,8 +138,12 @@ export async function saveRecentSearch(query: string, token: string) {
   return apiFetch('/recent-searches', { method: 'POST', body: JSON.stringify({ query }) }, token);
 }
 
-export async function fetchQuerySuggestions(favoriteKeys: string[], token: string) {
-  return apiFetch<{ suggestions: Array<{ query: string; tracks: Track[] }> }>(
+export function fetchPopularQueries() {
+  return apiFetch<{ suggestions: QuerySuggestion[] }>('/query-suggest/popular');
+}
+
+export async function fetchQuerySuggestions(favoriteKeys: string[], token: string | null) {
+  return apiFetch<{ suggestions: QuerySuggestion[] }>(
     '/query-suggest',
     { method: 'POST', body: JSON.stringify({ track_keys: favoriteKeys }) },
     token

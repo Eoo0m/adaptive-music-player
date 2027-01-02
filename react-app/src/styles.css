@@ -5485,3 +5485,15 @@ body > .loading-indicator {
     color: var(--color-text-tertiary);
     text-align: center;
 }
+
+button.query-suggest-card,
+button.autocomplete-row {
+    border: none;
+    font-family: inherit;
+    text-align: left;
+}
+button.query-suggest-card { padding: 0; }
+button.autocomplete-row {
+    width: 100%;
+    background: transparent;
+}

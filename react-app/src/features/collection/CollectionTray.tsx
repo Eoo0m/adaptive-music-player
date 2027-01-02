@@ -1,3 +1,4 @@
+import { TrayCovers } from '../../components/TrayCovers';
 import { useState, useEffect } from 'react';
 import { useStore } from '../../store';
 import { createPlaylist } from '../../api';
@@ -114,22 +115,7 @@ export function CollectionTray() {
         </div>
       </div>
       <div className="ct-body">
-        <div className="ct-left">
-          <div className="ct-covers" id="ctCovers">
-            {tracks.map(t => (
-              <div key={t.track_key} className="ct-cover-item">
-                {t.cover_image_url
-                  ? <img src={t.cover_image_url} alt="" />
-                  : <div className="ct-cover-placeholder" />
-                }
-                <button
-                  className="ct-remove"
-                  onClick={e => { e.stopPropagation(); removeTrack(t.track_key); }}
-                >✕</button>
-              </div>
-            ))}
-          </div>
-        </div>
+        <TrayCovers tracks={tracks} onRemove={t => removeTrack(t.track_key)} />
         <span className="ct-count-label">{tracks.length} tracks</span>
         <button
           className="ct-create-btn"

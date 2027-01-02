@@ -3,10 +3,8 @@ import { useStore } from '../store';
 import { useMusicKit } from '../hooks/useMusicKit';
 import {
   smartSearch,
-  fetchAutocomplete,
   fetchRecentSearches,
   saveRecentSearch,
-  fetchQuerySuggestions,
   fetchRecommend,
   logAction,
   addFavorite,
@@ -15,7 +13,10 @@ import {
 } from '../api';
 import { ctToggleTrack, ctIsInTray, ctIsOpen, ctSetOpen, ctSubscribe } from '../components/CollectionTray';
 import { openCommentModal, openCollectionModal } from '../components/GlobalModals';
-import type { Track } from '../types';
+import type { Track, QuerySuggestion } from '../types';
+import { SearchField } from '../components/SearchField';
+import { QuerySuggestSection, SearchGridCover } from '../components/SearchCards';
+import { useQuerySuggestions } from '../hooks/useQuerySuggestions';
 
 // ── Search Grid Card (바닐라 search-grid-card: 정사각형 커버 카드) ───────────
 
@@ -32,9 +33,6 @@ function SearchGridCard({ track, onClick, onOpenDetail }: SearchGridCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const isFav = lastFavorites.some(f => f.track_key === track.track_key);
-  const title = track.title || track.track || track.track_name || '';
-  const artist = track.artist || '';
-
   useEffect(() => {
     return ctSubscribe(() => {
       setInTray(ctIsInTray(track.track_key));
@@ -91,16 +89,7 @@ function SearchGridCard({ track, onClick, onOpenDetail }: SearchGridCardProps) {
 
   return (
     <div className="search-grid-card" onClick={() => onClick(track)}>
-      <div className="search-grid-cover">
-        {track.cover_image_url
-          ? <img src={track.cover_image_url} alt={title} />
-          : <div className="search-grid-cover-placeholder" />
-        }
-        <div className="search-grid-gradient" />
-        <div className="search-grid-info">
-          <div className="search-grid-title">{title}</div>
-          <div className="search-grid-artist">{artist}</div>
-        </div>
+      <SearchGridCover track={track}>
         {/* 하트와 + 버튼은 같은 위치 — trayOpen 상태에 따라 하나만 렌더 */}
         {trayOpen ? (
           <button
@@ -130,7 +119,7 @@ function SearchGridCard({ track, onClick, onOpenDetail }: SearchGridCardProps) {
         >
           <span/><span/><span/>
         </button>
-      </div>
+      </SearchGridCover>
       {/* 메뉴는 search-grid-card 기준 absolute (overflow: visible) */}
       {menuOpen && (
         <div className="track-context-menu" ref={menuRef} onClick={e => e.stopPropagation()}>
@@ -142,30 +131,6 @@ function SearchGridCard({ track, onClick, onOpenDetail }: SearchGridCardProps) {
           <button className="track-context-item" onClick={e => { e.stopPropagation(); setMenuOpen(false); openCommentModal(track); }}>코멘트 달기</button>
         </div>
       )}
-    </div>
-  );
-}
-
-// ── Query Suggest Banner Card (바닐라 query-suggest-card: 커버 스택 배너) ────
-
-interface QuerySuggestCardProps {
-  query: string;
-  tracks: Track[];
-  onClick: () => void;
-}
-
-function QuerySuggestCard({ query, tracks, onClick }: QuerySuggestCardProps) {
-  const coverCount = typeof window !== 'undefined' && window.innerWidth < 600 ? 4 : 8;
-  return (
-    <div className="query-suggest-card" onClick={onClick}>
-      <div className="query-suggest-cover-stack">
-        {tracks.slice(0, coverCount).map((t, i) => (
-          t.cover_image_url
-            ? <img key={i} src={t.cover_image_url} alt="" onError={e => { (e.target as HTMLImageElement).style.background = '#e8e8e4'; }} />
-            : <div key={i} style={{ flex: '1 1 0', background: '#e8e8e4' }} />
-        ))}
-      </div>
-      <div className="query-suggest-query">{query}</div>
     </div>
   );
 }
@@ -306,6 +271,7 @@ function TrackDetailPanel({ track, onBack, onOpenDetail }: TrackDetailProps) {
 
 interface Props {
   hidden: boolean;
+  initialTracks: Track[];
 }
 
 function sampleTracks(tracks: Track[], n = 70): Track[] {
@@ -314,16 +280,15 @@ function sampleTracks(tracks: Track[], n = 70): Track[] {
   return shuffled.slice(0, n);
 }
 
-export function SearchTab({ hidden }: Props) {
+export function SearchTab({ hidden, initialTracks }: Props) {
   const { lastMapData, authToken, lastFavorites, currentUser } = useStore();
 
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<{ entity: Track[]; mood: Track[]; query: string; suggestions?: { query: string; tracks: Track[] }[] } | null>(null);
+  const [results, setResults] = useState<{ entity: Track[]; mood: Track[]; query: string; suggestions?: QuerySuggestion[] } | null>(null);
   const [loading, setLoading] = useState(false);
-  const [homeTracks, setHomeTracks] = useState<Track[]>([]);
-  const [autocomplete, setAutocomplete] = useState<string[]>([]);
+  const [homeTracks, setHomeTracks] = useState<Track[]>(initialTracks);
   const [_recentSearches, setRecentSearches] = useState<string[]>([]);
-  const [querySuggestions, setQuerySuggestions] = useState<Array<{ query: string; tracks: Track[] }>>([]);
+  const querySuggestions = useQuerySuggestions(lastFavorites, authToken);
   const [ctOpen, setCtOpen] = useState(() => ctIsOpen());
   // Subscribe to CollectionTray open state
   useEffect(() => {
@@ -336,10 +301,6 @@ export function SearchTab({ hidden }: Props) {
   const [navStack, setNavStack] = useState<Array<{ type: 'detail'; track: Track }>>([]);
 
   const queryRef = useRef('');
-  const inputRef = useRef<HTMLInputElement>(null);
-  const acTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const skipAcRef = useRef(false);
-
   useEffect(() => {
     if (lastMapData?.tracks) setHomeTracks(sampleTracks(lastMapData.tracks));
   }, [lastMapData]);
@@ -349,7 +310,6 @@ export function SearchTab({ hidden }: Props) {
     function handleReset() {
       setQuery('');
       setResults(null);
-      setAutocomplete([]);
       setNavStack([]);
     }
     window.addEventListener('caro:resetSearch', handleReset);
@@ -363,15 +323,6 @@ export function SearchTab({ hidden }: Props) {
       .then(data => setRecentSearches(data.queries || []))
       .catch(() => {});
   }, [authToken]);
-
-  // Load query suggestions on home (바닐라: favKeys 최대 40개)
-  useEffect(() => {
-    if (!authToken || !lastFavorites.length) return;
-    const favKeys = lastFavorites.slice(0, 40).map(f => f.track_key);
-    fetchQuerySuggestions(favKeys, authToken)
-      .then(data => setQuerySuggestions(data.suggestions || []))
-      .catch(() => {});
-  }, [authToken, lastFavorites]);
 
   const doSearch = useCallback(async (q: string) => {
     if (!q.trim()) { setResults(null); return; }
@@ -402,34 +353,6 @@ export function SearchTab({ hidden }: Props) {
     return () => clearTimeout(t);
   }, [query, doSearch]);
 
-  // Autocomplete debounce 150ms — 타이핑할 때만 (skipAcRef=true면 스킵)
-  useEffect(() => {
-    if (acTimer.current) clearTimeout(acTimer.current);
-    if (skipAcRef.current) { skipAcRef.current = false; return; }
-    if (!query || query.length < 2) { setAutocomplete([]); return; }
-    acTimer.current = setTimeout(async () => {
-      try {
-        const data = await fetchAutocomplete(query, authToken);
-        setAutocomplete(data.suggestions || []);
-      } catch { setAutocomplete([]); }
-    }, 150);
-    return () => { if (acTimer.current) clearTimeout(acTimer.current); };
-  }, [query, authToken]);
-
-  // 바깥 클릭 시 자동완성 닫기
-  useEffect(() => {
-    if (!autocomplete.length) return;
-    function handleClick(e: MouseEvent) {
-      const el = document.getElementById('searchAutocomplete');
-      const input = document.getElementById('searchInput');
-      if (el && !el.contains(e.target as Node) && input && !input.contains(e.target as Node)) {
-        setAutocomplete([]);
-      }
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [autocomplete.length]);
-
   function openDetail(track: Track) {
     logAction('select_from_search', { selected_track_key: track.track_key }, authToken);
     setNavStack(s => [...s, { type: 'detail', track }]);
@@ -445,35 +368,10 @@ export function SearchTab({ hidden }: Props) {
     <>
       {/* Search bar */}
       <div className={`search-interface${hidden ? ' hidden' : ''}`} id="initialSongInput">
-        <div className="search-section">
-          <div className="search-row">
-            <div className="search-input-wrapper">
-              <input
-                ref={inputRef}
-                type="text"
-                className="search-input"
-                id="searchInput"
-                placeholder="곡/아티스트/분위기 검색"
-                value={query}
-                onChange={e => { setQuery(e.target.value); setNavStack([]); }}
-                onKeyDown={e => {
-                  if (e.key === 'Escape') setQuery('');
-                  if (e.key === 'Enter') { skipAcRef.current = true; setAutocomplete([]); }
-                }}
-              />
-              {query && (
-                <button
-                  className="search-clear-btn"
-                  id="searchClearBtn"
-                  onClick={() => { setQuery(''); setAutocomplete([]); setNavStack([]); }}
-                >
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                  </svg>
-                </button>
-              )}
-            </div>
-            {/* ct-pill: 컬렉션 트레이 열기 버튼 (바닐라 검색창 옆 pill) */}
+        <SearchField
+          query={query}
+          onChange={value => { setQuery(value); setNavStack([]); }}
+          action={
             <button
               className={`ct-pill${ctOpen ? ' ct-pill-open' : ''}`}
               id="ctPill"
@@ -485,22 +383,8 @@ export function SearchTab({ hidden }: Props) {
                 <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
               </svg>
             </button>
-          </div>
-          {/* Autocomplete */}
-          {autocomplete.length > 0 && query && (
-            <div id="searchAutocomplete" className="search-autocomplete">
-              {autocomplete.map((s, i) => (
-                <div key={s}>
-                  {i > 0 && <div className="autocomplete-divider" />}
-                  <div className="autocomplete-row" onClick={() => { skipAcRef.current = true; setQuery(s); setAutocomplete([]); doSearch(s); }}>
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <span>{s}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+          }
+        />
       </div>
 
       {/* Body */}
@@ -520,21 +404,11 @@ export function SearchTab({ hidden }: Props) {
               )}
               {homeTracks.length > 0 && (
                 <>
-                  {querySuggestions.length > 0 && (
-                    <div className="query-suggest-section">
-                      <div className="search-section-label search-home-label">지금 이런 음악 어때요?</div>
-                      <div className="query-suggest-cards">
-                        {querySuggestions.slice(0, 3).map(s => (
-                          <QuerySuggestCard
-                            key={s.query}
-                            query={s.query}
-                            tracks={s.tracks}
-                            onClick={() => { skipAcRef.current = true; setQuery(s.query); setAutocomplete([]); doSearch(s.query); }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  <QuerySuggestSection
+                    suggestions={querySuggestions}
+                    label="지금 이런 음악 어때요?"
+                    onChoose={s => setQuery(s.query)}
+                  />
                   <div className="search-section-label search-home-label">
                     {currentUser?.display_name
                       ? `${currentUser.display_name}님을 위한 추천`
@@ -566,21 +440,11 @@ export function SearchTab({ hidden }: Props) {
                   {results.entity.length === 0 && results.mood.length === 0 && (
                     <p className="search-empty">검색 결과가 없습니다.</p>
                   )}
-                  {results.suggestions && results.suggestions.length > 0 && (
-                    <div className="query-suggest-section">
-                      <div className="search-section-label">이런 음악도 찾아보세요</div>
-                      <div className="query-suggest-cards">
-                        {results.suggestions.map(s => (
-                          <QuerySuggestCard
-                            key={s.query}
-                            query={s.query}
-                            tracks={s.tracks}
-                            onClick={() => { skipAcRef.current = true; setQuery(s.query); setAutocomplete([]); doSearch(s.query); }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  <QuerySuggestSection
+                    suggestions={results.suggestions || []}
+                    label="이런 음악도 찾아보세요"
+                    onChoose={s => setQuery(s.query)}
+                  />
                   {results.entity.length > 0 && (
                     <>
                       <div className="search-section-label">검색 결과</div>

@@ -41,6 +41,11 @@ export interface MapData {
   total?: number;
 }
 
+export interface QuerySuggestion {
+  query: string;
+  tracks: Track[];
+}
+
 export interface SearchResults {
   entity: Track[];
   mood: Track[];

@@ -10,7 +10,9 @@ import { CollectionTray } from './components/CollectionTray';
 import { GlobalModals } from './components/GlobalModals';
 import { SearchTab } from './pages/SearchTab';
 import { FavoritesTab } from './pages/FavoritesTab';
-import type { TabId } from './types';
+import type { TabId, Track } from './types';
+import { InitialBuilder } from './components/InitialBuilder';
+import { MIN_SAVES } from './components/initialCandidates';
 
 const API_BASE = 'https://api.caromusic.kr';
 
@@ -200,38 +202,64 @@ function SettingsTab() {
 // ── App ────────────────────────────────────────────────────────────────────────
 
 export default function App() {
-  const { authToken, currentTab, setCurrentTab, guestMode, setGuestMode, setLastFavorites, setLastSavedPlaylists, setLastMapData } = useStore();
+  const { authToken, guestMode, setGuestMode, setLastFavorites } = useStore();
   useAuth();
+  function startGuest() {
+    let tracks: Track[] = [];
+    try {
+      const data = JSON.parse(sessionStorage.getItem('caro:guestFavorites') || '[]');
+      if (Array.isArray(data)) tracks = data.filter(t => t?.track_key);
+    } catch { /* 새 게스트 세션 */ }
+    setLastFavorites(tracks);
+    setGuestMode(true);
+  }
+  if (!authToken && !guestMode) return <LoginScreen onGuest={startGuest} />;
+  return <Session key={authToken || 'guest'} />;
+}
+
+function Session() {
+  const { authToken, currentTab, setCurrentTab, setLastFavorites, setLastSavedPlaylists, setLastMapData } = useStore();
+  const [stage, setStage] = useState<'loading' | 'builder' | 'home' | 'error'>(authToken ? 'loading' : 'builder');
+  const [attempt, setAttempt] = useState(0);
+  const [initialTracks, setInitialTracks] = useState<Track[]>([]);
 
   useEffect(() => {
     if (!authToken) return;
-    // Prefetch favorites and playlists
-    fetchFavorites(authToken)
-      .then(data => setLastFavorites(data.favorites || []))
-      .catch(() => {});
+    let active = true;
+    fetchFavorites(authToken).then(({ favorites }) => {
+      if (!active) return;
+      setLastFavorites(favorites);
+      setStage(favorites.length <= MIN_SAVES ? 'builder' : 'home');
+    }).catch(() => { if (active) setStage('error'); });
     fetchMyPlaylists(authToken)
-      .then(data => setLastSavedPlaylists(data.playlists || []))
+      .then(data => { if (active) setLastSavedPlaylists(data.playlists || []); })
       .catch(() => {});
-    // Prefetch latest map for search home grid
     fetchLatestMap(authToken)
       .then(({ map }) => {
-        if (map?.map_data?.length) {
-          setLastMapData({ tracks: map.map_data });
-        }
+        if (active && map?.map_data?.length) setLastMapData({ tracks: map.map_data });
       })
       .catch(() => {});
-  }, [authToken, setLastFavorites, setLastSavedPlaylists, setLastMapData]);
+    return () => { active = false; };
+  }, [authToken, attempt, setLastFavorites, setLastSavedPlaylists, setLastMapData]);
 
-  const isLoggedIn = !!(authToken || guestMode);
-
-  if (!isLoggedIn) {
-    return <LoginScreen onGuest={() => setGuestMode(true)} />;
-  }
+  if (stage === 'loading') return <div className="search-loading-dots"><span/><span/><span/></div>;
+  if (stage === 'error') return (
+    <button className="recent-search-chip" onClick={() => {
+      setStage('loading'); setAttempt(n => n + 1);
+    }}>저장한 곡 다시 불러오기</button>
+  );
+  if (stage === 'builder') return (
+    <InitialBuilder onComplete={tracks => {
+      setInitialTracks(tracks);
+      setCurrentTab('search');
+      setStage('home');
+    }} />
+  );
 
   return (
     <>
       <Sidebar currentTab={currentTab} onTabChange={setCurrentTab} />
-      <SearchTab hidden={currentTab !== 'search'} />
+      <SearchTab hidden={currentTab !== 'search'} initialTracks={initialTracks} />
       {currentTab === 'favorites' && <FavoritesTab />}
       {currentTab === 'map' && <MusicMap />}
       {currentTab === 'settings' && <SettingsTab />}
