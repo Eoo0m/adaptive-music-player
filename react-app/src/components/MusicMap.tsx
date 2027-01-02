@@ -68,7 +68,7 @@ function TrackDotsMenu({ state, onClose, onFav, onRecommend, isFav }: {
     );
 }
 
-function TrackTile({ item, transform, onPlay, onDots, onExpand, onFav, isFav, didDragRef, pendingTimers }: {
+function TrackTile({ item, transform, onPlay, onDots, onExpand, onFav, isFav, didDragRef }: {
     item: GridItem;
     transform: Transform;
     onPlay: (t: Track) => void;
@@ -77,7 +77,6 @@ function TrackTile({ item, transform, onPlay, onDots, onExpand, onFav, isFav, di
     onFav: (t: Track) => void;
     isFav: boolean;
     didDragRef: { current: boolean };
-    pendingTimers: React.MutableRefObject<Set<ReturnType<typeof setTimeout>>>;
 }) {
     const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const { track, px, py } = item;
@@ -103,13 +102,10 @@ function TrackTile({ item, transform, onPlay, onDots, onExpand, onFav, isFav, di
             onPlay(track);
         } else {
             // 싱글클릭 → 추천으로 주변 채우기 (바닐라 동일)
-            const tid = setTimeout(() => {
+            clickTimerRef.current = setTimeout(() => {
                 clickTimerRef.current = null;
-                pendingTimers.current.delete(tid);
                 onExpand(track);
             }, 230);
-            clickTimerRef.current = tid;
-            pendingTimers.current.add(tid);
         }
     }
 
@@ -372,9 +368,7 @@ export function MusicMap() {
         };
     }, [loading]);
 
-    // 확장 중 전역 잠금 + 대기 타이머 목록
     const expandingRef = useRef(false);
-    const pendingTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
     const handlePlay = useCallback((track: Track) => {
         if (expandingRef.current) return;
@@ -397,9 +391,6 @@ export function MusicMap() {
         if (!authToken) return;
         if (expandingRef.current) return;
         expandingRef.current = true;
-        // 다른 타일의 대기 타이머 모두 취소
-        pendingTimers.current.forEach(tid => clearTimeout(tid));
-        pendingTimers.current.clear();
 
         const EXPAND = 20;
         const cur = itemsRef.current;
@@ -523,7 +514,12 @@ export function MusicMap() {
                     transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.k})`,
                     transformOrigin: '0 0',
                 }}>
-                    {items.map(item => (
+                    {Array.from(
+                        items.reduce((map, item) => {
+                            map.set(`${item.col},${item.row}`, item);
+                            return map;
+                        }, new Map<string, typeof items[0]>()).values()
+                    ).map(item => (
                         <TrackTile
                             key={item.track.track_key}
                             item={item}
@@ -534,7 +530,6 @@ export function MusicMap() {
                             onFav={handleFav}
                             isFav={favKeySet.has(item.track.track_key)}
                             didDragRef={didDragRef}
-                            pendingTimers={pendingTimers}
                         />
                     ))}
                 </div>
