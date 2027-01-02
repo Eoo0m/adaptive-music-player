@@ -13,7 +13,7 @@ import {
   removeFavorite,
   API_BASE,
 } from '../api';
-import { ctToggleTrack, ctIsInTray, ctIsOpen, ctSetOpen, ctSubscribe, ctTrackCount } from '../components/CollectionTray';
+import { ctToggleTrack, ctIsInTray, ctIsOpen, ctSetOpen, ctSubscribe } from '../components/CollectionTray';
 import { openCommentModal, openCollectionModal } from '../components/GlobalModals';
 import type { Track } from '../types';
 
@@ -279,7 +279,11 @@ function TrackDetailPanel({ track, onBack, onOpenDetail }: TrackDetailProps) {
       {/* 유사한 곡 */}
       <div className="track-detail-similar-label">유사한 곡</div>
       {loading ? (
-        <div className="search-loading-dots"><span/><span/><span/></div>
+        <div className="search-skeleton-grid">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} className="search-skeleton-card" />
+          ))}
+        </div>
       ) : (
         <div className="track-detail-similar-grid">
           {recs.map(r => (
@@ -319,13 +323,10 @@ export function SearchTab({ hidden }: Props) {
   const [_recentSearches, setRecentSearches] = useState<string[]>([]);
   const [querySuggestions, setQuerySuggestions] = useState<Array<{ query: string; tracks: Track[] }>>([]);
   const [ctOpen, setCtOpen] = useState(() => ctIsOpen());
-  const [ctCount, setCtCount] = useState(() => ctTrackCount());
-
   // Subscribe to CollectionTray open state
   useEffect(() => {
     return ctSubscribe(() => {
       setCtOpen(ctIsOpen());
-      setCtCount(ctTrackCount());
     });
   }, []);
 
@@ -549,13 +550,9 @@ export function SearchTab({ hidden }: Props) {
               )}
             </div>
 
-            {/* 로딩 스켈레톤 */}
+            {/* 검색 로딩 dots */}
             {loading && (
-              <div className="search-skeleton-grid">
-                {Array.from({ length: 12 }).map((_, i) => (
-                  <div key={i} className="search-skeleton-card" />
-                ))}
-              </div>
+              <div className="search-loading-dots"><span/><span/><span/></div>
             )}
 
             {/* Search results: 쿼리 있고 로딩 끝나면 표시 */}
