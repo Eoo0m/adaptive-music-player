@@ -137,7 +137,7 @@ export function InitialBuilder({ onComplete }: { onComplete: (tracks: Track[]) =
     <main className="initial-builder">
       <div className="builder-content">
         <header>
-          <h1><CaroLogo size={32} />당신의 취향을 완성하세요</h1>
+          <h1 aria-label="Caro"><CaroLogo size={88} /></h1>
           <SearchField query={query} onChange={setSearch}>
             {query.trim() && (
               <BuilderResults key={query} query={query.trim()} saved={saved} onPick={pick}
