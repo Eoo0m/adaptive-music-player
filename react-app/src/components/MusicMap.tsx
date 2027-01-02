@@ -447,11 +447,16 @@ export function MusicMap() {
                     .filter(i => i.track.is_favorite)
                     .map(i => i.track.track_key));
 
-                // ghost만 제거 (바닐라와 동일: 범위 바깥 기존 타일은 건드리지 않음)
-                const withoutGhosts = prev.filter(i => !i.track.track_key.startsWith('__ghost_'));
+                const placedCells = cells.slice(0, recs.length);
+                const placedCellSet = new Set(placedCells.map(([c, r]) => `${c},${r}`));
 
-                // ghost 위치에 추천곡 배치 (부족하면 그 셀은 그냥 없음 — 이미 ghost 단계에 기존 타일 제거됨)
-                const newItems: GridItem[] = cells.slice(0, recs.length).map(([col, row], i) => {
+                // ghost 및 동시 확장으로 같은 셀에 이미 들어간 아이템 제거 (커버 겹침 방지)
+                const base = prev.filter(i =>
+                    !i.track.track_key.startsWith('__ghost_') &&
+                    !placedCellSet.has(`${i.col},${i.row}`)
+                );
+
+                const newItems: GridItem[] = placedCells.map(([col, row], i) => {
                     const rec = recs[i];
                     return {
                         track: { ...rec, title: rec.title || rec.track, is_favorite: favKeySet.has(rec.track_key) },
@@ -461,7 +466,7 @@ export function MusicMap() {
                     };
                 });
 
-                return [...withoutGhosts, ...newItems];
+                return [...base, ...newItems];
             });
         } catch (e) {
             // 실패 시 ghost 제거

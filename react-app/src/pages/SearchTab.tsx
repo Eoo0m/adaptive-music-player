@@ -101,15 +101,8 @@ function SearchGridCard({ track, onClick, onOpenDetail }: SearchGridCardProps) {
           <div className="search-grid-title">{title}</div>
           <div className="search-grid-artist">{artist}</div>
         </div>
-        <button
-          className={`cover-action-btn search-grid-heart${isFav ? ' favorited' : ''}`}
-          onClick={handleFav}
-        >
-          <svg viewBox="0 0 24 24" width="14" height="14" fill={isFav ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-          </svg>
-        </button>
-        {trayOpen && (
+        {/* 하트와 + 버튼은 같은 위치 — trayOpen 상태에 따라 하나만 렌더 */}
+        {trayOpen ? (
           <button
             className={`cover-action-btn ct-add-btn${inTray ? ' in-tray' : ''}`}
             onClick={handleCtAdd}
@@ -119,6 +112,15 @@ function SearchGridCard({ track, onClick, onOpenDetail }: SearchGridCardProps) {
                 ? <line x1="5" y1="12" x2="19" y2="12"/>
                 : <><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>
               }
+            </svg>
+          </button>
+        ) : (
+          <button
+            className={`cover-action-btn search-grid-heart${isFav ? ' favorited' : ''}`}
+            onClick={handleFav}
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill={isFav ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
             </svg>
           </button>
         )}
@@ -445,30 +447,32 @@ export function SearchTab({ hidden }: Props) {
       <div className={`search-interface${hidden ? ' hidden' : ''}`} id="initialSongInput">
         <div className="search-section">
           <div className="search-row">
-            <input
-              ref={inputRef}
-              type="text"
-              className="search-input"
-              id="searchInput"
-              placeholder="곡/아티스트/분위기 검색"
-              value={query}
-              onChange={e => { setQuery(e.target.value); setNavStack([]); }}
-              onKeyDown={e => {
-                if (e.key === 'Escape') setQuery('');
-                if (e.key === 'Enter') { skipAcRef.current = true; setAutocomplete([]); }
-              }}
-            />
-            {query && (
-              <button
-                className="search-clear-btn"
-                id="searchClearBtn"
-                onClick={() => { setQuery(''); setAutocomplete([]); setNavStack([]); }}
-              >
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-              </button>
-            )}
+            <div className="search-input-wrapper">
+              <input
+                ref={inputRef}
+                type="text"
+                className="search-input"
+                id="searchInput"
+                placeholder="곡/아티스트/분위기 검색"
+                value={query}
+                onChange={e => { setQuery(e.target.value); setNavStack([]); }}
+                onKeyDown={e => {
+                  if (e.key === 'Escape') setQuery('');
+                  if (e.key === 'Enter') { skipAcRef.current = true; setAutocomplete([]); }
+                }}
+              />
+              {query && (
+                <button
+                  className="search-clear-btn"
+                  id="searchClearBtn"
+                  onClick={() => { setQuery(''); setAutocomplete([]); setNavStack([]); }}
+                >
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              )}
+            </div>
             {/* ct-pill: 컬렉션 트레이 열기 버튼 (바닐라 검색창 옆 pill) */}
             <button
               className={`ct-pill${ctOpen ? ' ct-pill-open' : ''}`}

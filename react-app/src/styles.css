@@ -2806,12 +2806,16 @@ body > .loading-indicator {
     display: flex;
     gap: 10px;
     margin-bottom: 0;
+}
+.search-input-wrapper {
+    flex: 1;
+    min-width: 0;
     position: relative;
 }
 
 
 .search-input {
-    flex: 1;
+    width: 100%;
     padding: 8px 32px 8px 12px;
     margin: 0;
     border: 1.5px solid var(--color-text-disabled);
