@@ -42,14 +42,11 @@ function coordinate(value = 0) {
 }
 
 export function computePositions(tracks: Track[]) {
-    const keys = new Set<string>();
     const occupied = new Set<string>();
     const placed: (Cell & { track: Track })[] = [];
     const collisions: typeof placed = [];
     for (const track of tracks) {
-        const key = track.track_key;
-        if (!key || keys.has(key)) continue;
-        keys.add(key);
+        if (!track.track_key) continue;
         const cell = { track, col: coordinate(track.grid_col ?? track.x), row: coordinate(track.grid_row ?? track.y) };
         if (occupied.has(cellKey(cell))) collisions.push(cell);
         else {
@@ -86,19 +83,12 @@ export function prepareExpansion(items: GridItem[], origin: GridItem, count: num
     const ghosts = cells.map(cell => tile({ track_key: `__ghost_${cellKey(cell)}` }, cell, origin));
 
     function place(recs: Track[]) {
-        // 확장 영역 밖의 곡(중심 포함)과 응답 내 중복을 모두 제외한다.
-        const keys = new Set(kept.map(item => item.track.track_key));
-        const added: GridItem[] = [];
-        for (const track of recs) {
-            if (!track.track_key || keys.has(track.track_key)) continue;
-            keys.add(track.track_key);
-            added.push(tile(track, cells[added.length], origin));
-            if (added.length === cells.length) break;
-        }
-        // 추천이 부족하면 사용하지 않은 칸의 기존 곡을 유지한다.
-        const unused = new Set(cells.slice(added.length).map(cellKey));
-        const restored = items.filter(item => unused.has(cellKey(item)) && !keys.has(item.track.track_key));
-        return [...kept, ...added, ...restored];
+        const tracks = recs.filter(track => track.track_key);
+        if (!tracks.length) return items;
+
+        // 곡은 반복될 수 있지만 각 고스트 좌표는 한 번만 채운다.
+        const filled = cells.map((cell, i) => tile(tracks[i % tracks.length], cell, origin));
+        return [...kept, ...filled];
     }
 
     return { loading: [...kept, ...ghosts], place };

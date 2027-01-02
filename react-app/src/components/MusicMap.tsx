@@ -7,7 +7,7 @@ import type { Track, MapData } from '../types';
 import { COVER, computePositions, prepareExpansion, type GridItem } from './musicMapGrid';
 
 type Transform = { x: number; y: number; k: number };
-type MenuState = { track: Track; x: number; y: number } | null;
+type MenuState = { item: GridItem; x: number; y: number } | null;
 
 function perspectiveFactor(px: number, py: number, transform: Transform) {
     const lw = window.innerWidth;
@@ -24,16 +24,17 @@ function TrackDotsMenu({ state, onClose, onFav, onRecommend, isFav }: {
     state: MenuState;
     onClose: () => void;
     onFav: (t: Track) => void;
-    onRecommend: (t: Track) => void;
+    onRecommend: (item: GridItem) => void;
     isFav: boolean;
 }) {
     if (!state) return null;
-    const { track, x, y } = state;
+    const { item, x, y } = state;
+    const { track } = item;
     return (
         <>
             <div style={{ position: 'fixed', inset: 0, zIndex: 299 }} onClick={onClose} />
             <div className="track-dots-menu" style={{ position: 'fixed', top: y, left: x, zIndex: 300 }}>
-                <button className="track-dots-menu-item" onClick={() => { onRecommend(track); onClose(); }}>추천으로 채우기</button>
+                <button className="track-dots-menu-item" onClick={() => { onRecommend(item); onClose(); }}>추천으로 채우기</button>
                 <button className="track-dots-menu-item" onClick={() => { onFav(track); onClose(); }}>{isFav ? '저장 취소' : '저장하기'}</button>
                 <button className="track-dots-menu-item" onClick={() => { openCollectionModal(track); onClose(); }}>컬렉션에 추가</button>
                 <button className="track-dots-menu-item" onClick={() => { openCommentModal(track); onClose(); }}>코멘트 달기</button>
@@ -46,8 +47,8 @@ function TrackTile({ item, transform, onPlay, onDots, onExpand, onFav, isFav, di
     item: GridItem;
     transform: Transform;
     onPlay: (t: Track) => void;
-    onDots: (t: Track, x: number, y: number) => void;
-    onExpand: (t: Track) => void;
+    onDots: (item: GridItem, x: number, y: number) => void;
+    onExpand: (item: GridItem) => void;
     onFav: (t: Track) => void;
     isFav: boolean;
     didDragRef: { current: boolean };
@@ -80,7 +81,7 @@ function TrackTile({ item, transform, onPlay, onDots, onExpand, onFav, isFav, di
             const tid = setTimeout(() => {
                 clickTimerRef.current = null;
                 pendingTimers.current.delete(tid);
-                onExpand(track);
+                onExpand(item);
             }, 230);
             clickTimerRef.current = tid;
             pendingTimers.current.add(tid);
@@ -105,7 +106,7 @@ function TrackTile({ item, transform, onPlay, onDots, onExpand, onFav, isFav, di
                         onClick={e => {
                             e.stopPropagation();
                             const r = e.currentTarget.getBoundingClientRect();
-                            onDots(track, r.right - 120, r.bottom + 4);
+                            onDots(item, r.right - 120, r.bottom + 4);
                         }}
                     >
                         <svg viewBox="0 0 24 24" width={iconSize} height={iconSize} fill="currentColor">
@@ -362,18 +363,15 @@ export function MusicMap() {
         } catch { toggleFavoriteOptimistic(track); }
     }, [authToken, toggleFavoriteOptimistic]);
 
-    const handleRecommend = useCallback(async (track: Track) => {
-        if (!authToken || expandingRef.current) return;
+    const handleRecommend = useCallback(async (origin: GridItem) => {
+        const cur = itemsRef.current;
+        if (!authToken || expandingRef.current || !cur.includes(origin)) return;
         expandingRef.current = true;
         // 다른 타일의 대기 타이머 모두 취소
         pendingTimers.current.forEach(tid => clearTimeout(tid));
         pendingTimers.current.clear();
 
         const EXPAND = 20;
-        const cur = itemsRef.current;
-        const origin = cur.find(i => i.track.track_key === track.track_key);
-        if (!origin) { expandingRef.current = false; return; }
-
         const expansion = prepareExpansion(cur, origin, EXPAND);
         setItems(expansion.loading);
 
@@ -385,7 +383,7 @@ export function MusicMap() {
         transformRef.current = newT;
 
         try {
-            const raw = await fetchRecommend(track.track_key, EXPAND, authToken);
+            const raw = await fetchRecommend(origin.track.track_key, EXPAND, authToken);
             const recs: Track[] = raw.recommendations || [];
             // 새로 만든 지도에 이전 요청의 결과를 덮어쓰지 않는다.
             if (itemsRef.current !== expansion.loading) return;
@@ -401,9 +399,9 @@ export function MusicMap() {
         }
     }, [authToken, setItems]);
 
-    const handleDots = useCallback((track: Track, x: number, y: number) => {
+    const handleDots = useCallback((item: GridItem, x: number, y: number) => {
         if (expandingRef.current) return;
-        setMenuState({ track, x, y });
+        setMenuState({ item, x, y });
     }, []);
 
     if (loading) return (
@@ -458,7 +456,7 @@ export function MusicMap() {
                 onClose={() => setMenuState(null)}
                 onFav={handleFav}
                 onRecommend={handleRecommend}
-                isFav={menuState ? favKeySet.has(menuState.track.track_key) : false}
+                isFav={menuState ? favKeySet.has(menuState.item.track.track_key) : false}
             />
 
             <button className="map-refresh-btn" title="취향 지도 새로 만들기" onClick={() => {
