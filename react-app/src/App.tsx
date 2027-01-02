@@ -63,7 +63,13 @@ const TABS: Array<{ id: TabId; label: string }> = [
 function Sidebar({ currentTab, onTabChange }: { currentTab: TabId; onTabChange: (t: TabId) => void }) {
   const { playerIsPlaying, authToken } = useStore();
   const { mkInstance } = useMusicKit();
-  const [appleLinked, setAppleLinked] = useState(() => !!(mkInstance?.isAuthorized));
+  const [appleLinked, setAppleLinked] = useState(
+    () => !!(mkInstance?.isAuthorized) || localStorage.getItem('apple_music_linked') === '1'
+  );
+
+  useEffect(() => {
+    if (mkInstance?.isAuthorized) setAppleLinked(true);
+  }, [mkInstance]);
 
   async function handleAppleLink() {
     if (!authToken) { alert('로그인 후 이용할 수 있습니다.'); return; }
@@ -130,7 +136,13 @@ function SettingsTab() {
   const { currentUser, playMode, setPlayMode } = useStore();
   const { logout } = useAuth();
   const { mkInstance } = useMusicKit();
-  const [appleLinked, setAppleLinked] = useState(() => !!(mkInstance?.isAuthorized));
+  const [appleLinked, setAppleLinked] = useState(
+    () => !!(mkInstance?.isAuthorized) || localStorage.getItem('apple_music_linked') === '1'
+  );
+
+  useEffect(() => {
+    if (mkInstance?.isAuthorized) setAppleLinked(true);
+  }, [mkInstance]);
 
   async function handleSetMode(mode: 'youtube' | 'spotify' | 'apple') {
     if (mode === 'apple' && !appleLinked) {
