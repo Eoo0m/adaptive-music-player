@@ -35,6 +35,9 @@ async function getMusicKit(): Promise<MusicKitInstance | null> {
       app: { name: 'Caro', build: '1.0' },
     });
     _mkInstance = window.MusicKit.getInstance();
+    if (!_mkInstance.isAuthorized) {
+      try { await _mkInstance.authorize(); } catch { /* noop */ }
+    }
     return _mkInstance;
   } catch (e) {
     console.warn('MusicKit init failed:', e);
@@ -117,7 +120,11 @@ export function useMusicKit() {
         return;
       }
       if (!mk.isAuthorized) {
-        await mk.authorize();
+        try { await mk.authorize(); } catch { /* noop */ }
+      }
+      if (!mk.isAuthorized) {
+        console.warn('MusicKit not authorized after authorize()');
+        return;
       }
       updateWidget(track, false);
       if (track.apple_music_id) {
