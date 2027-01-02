@@ -263,18 +263,126 @@ body {
     100% { transform: translateY(-50%) scale(1); }
 }
 
-/* ===== PlayerWidget (pw-*) ===== */
-.pw-root {
+/* ===== PlayerWidget ===== */
+.player-widget {
     position: fixed;
     right: 20px;
     top: 50%;
     transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
     z-index: var(--z-nav);
+    background: var(--color-overlay-light);
+    border-radius: var(--radius-3xl);
+    padding: 8px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--color-surface-4);
     transform-origin: center center;
 }
+.player-widget.is-playing { animation: player-pulse 2.4s ease-in-out infinite; }
+.player-widget.bump-track { animation: player-bump-track 0.5s cubic-bezier(.36,.07,.19,.97) forwards; }
+.player-widget.bump      { animation: player-bump 0.4s cubic-bezier(.36,.07,.19,.97) forwards; }
 
-.pw-root.bump-track { animation: player-bump-track 0.5s cubic-bezier(.36,.07,.19,.97) forwards; }
-.pw-root.bump      { animation: player-bump 0.4s cubic-bezier(.36,.07,.19,.97) forwards; }
+.player-btn {
+    background: none;
+    border: none;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    padding: 8px;
+    border-radius: var(--radius-xl);
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.player-btn:hover:not(:disabled) { color: var(--color-text-primary); background: var(--color-surface-4); }
+.player-btn:disabled { opacity: .3; cursor: default; }
+
+.player-drag-handle {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2px 8px;
+    cursor: pointer;
+    opacity: 0.4;
+    transition: opacity .2s;
+}
+.player-drag-handle:hover { opacity: 0.8; }
+.player-drag-handle span {
+    display: block;
+    width: 24px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--color-border-strong);
+}
+
+.player-expanded {
+    position: fixed;
+    right: 90px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--color-overlay-light);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--color-surface-4);
+    border-radius: var(--radius-2xl);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    z-index: var(--z-nav);
+    width: 110px;
+}
+.player-exp-cover {
+    width: 90px;
+    height: 90px;
+    border-radius: var(--radius-lg);
+    object-fit: cover;
+    display: block;
+}
+.player-exp-play-btn {
+    background: var(--color-surface-3);
+    border: none;
+    cursor: pointer;
+    color: var(--color-text-primary);
+    padding: 8px 20px;
+    border-radius: var(--radius-xl);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .15s;
+}
+.player-exp-play-btn:hover { background: var(--color-surface-4); }
+.player-exp-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--color-text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    align-self: flex-start;
+}
+.player-exp-tracks {
+    display: flex;
+    flex-direction: row;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.player-exp-track-cover {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+    cursor: pointer;
+    background: var(--color-surface-3);
+    transition: opacity .15s;
+}
+.player-exp-track-cover:hover { opacity: 0.75; }
+
+@media (max-width: 768px) { .player-widget { display: none !important; } }
 
 /* 기본(collapsed): 커버만 */
 .pw-collapsed {
