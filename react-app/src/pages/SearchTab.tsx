@@ -544,9 +544,13 @@ export function SearchTab({ hidden }: Props) {
               )}
             </div>
 
-            {/* 로딩 */}
+            {/* 로딩 스켈레톤 */}
             {loading && (
-              <div className="search-loading-dots"><span/><span/><span/></div>
+              <div className="search-skeleton-grid">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <div key={i} className="search-skeleton-card" />
+                ))}
+              </div>
             )}
 
             {/* Search results: 쿼리 있고 로딩 끝나면 표시 */}

@@ -126,6 +126,7 @@ export function useMusicKit() {
         console.warn('MusicKit not authorized after authorize()');
         return;
       }
+      mk.pause();
       updateWidget(track, false);
       if (track.apple_music_id) {
         try {
