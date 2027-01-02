@@ -117,8 +117,8 @@ export function PlayerWidget() {
               </div>
               <div className="player-exp-queue-covers">
                 {loadingRecs
-                  ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="player-exp-queue-cover skeleton" />)
-                  : nextTracks.slice(0, 4).map(t => (
+                  ? Array.from({ length: 3 }).map((_, i) => <div key={i} className="player-exp-queue-cover skeleton" />)
+                  : nextTracks.slice(0, 3).map(t => (
                     <div
                       key={t.track_key}
                       className="player-exp-queue-cover"
@@ -145,8 +145,8 @@ export function PlayerWidget() {
               </div>
               <div className="player-exp-queue-covers">
                 {loadingRecs
-                  ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="player-exp-queue-cover skeleton" />)
-                  : dynTracks.slice(0, 4).map(t => (
+                  ? Array.from({ length: 3 }).map((_, i) => <div key={i} className="player-exp-queue-cover skeleton" />)
+                  : dynTracks.slice(0, 3).map(t => (
                     <div
                       key={t.track_key}
                       className="player-exp-queue-cover"

@@ -414,12 +414,14 @@ body {
 }
 .player-exp-queue-cover {
     flex: 1;
+    min-width: 0;
     aspect-ratio: 1;
     border-radius: var(--radius-sm);
     overflow: hidden;
     cursor: pointer;
     background: var(--color-surface-3);
     transition: opacity .15s;
+    min-height: 52px;
 }
 .player-exp-queue-cover:hover { opacity: .75; }
 .player-exp-queue-cover img {
