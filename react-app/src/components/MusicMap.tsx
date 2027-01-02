@@ -430,7 +430,7 @@ export function MusicMap() {
         setItems(prev => {
             const cellSet = new Set(cells.map(([c, r]) => `${c},${r}`));
             // origin이 아닌 셀의 기존 타일 제거
-            const kept = prev.filter(i => !cellSet.has(`${i.col},${i.row}`) || i.track.track_key === track.track_key);
+            const kept = prev.filter(i => !cellSet.has(`${i.col},${i.row}`));
             // ghost 아이템 추가
             const ghosts: GridItem[] = cells.map(([col, row]) => ({
                 track: { track_key: `__ghost_${col}_${row}`, isLoading: true } as Track,
