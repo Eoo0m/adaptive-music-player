@@ -319,42 +319,66 @@ body {
     background: var(--color-border-strong);
 }
 
-.player-expanded {
-    position: fixed;
-    right: 90px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: var(--color-overlay-light);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--color-surface-4);
-    border-radius: var(--radius-2xl);
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    z-index: var(--z-nav);
-    width: 110px;
+.player-track-info {
+    text-align: center;
+    padding: 2px 4px;
+    width: 100%;
+}
+.player-track-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 80px;
+}
+.player-track-artist {
+    font-size: 10px;
+    color: var(--color-text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 80px;
+}
+
+/* 확장 상태 — 같은 위젯이 in-place로 확장 */
+.player-widget.player-widget-expanded {
+    width: 130px;
+    animation: none !important;
 }
 .player-exp-cover {
-    width: 90px;
-    height: 90px;
+    width: 110px;
+    height: 110px;
     border-radius: var(--radius-lg);
     object-fit: cover;
     display: block;
 }
+.player-exp-info {
+    text-align: center;
+    padding: 2px 4px;
+    width: 100%;
+}
+.player-exp-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.player-exp-artist {
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 .player-exp-play-btn {
     background: var(--color-surface-3);
-    border: none;
-    cursor: pointer;
-    color: var(--color-text-primary);
     padding: 8px 20px;
     border-radius: var(--radius-xl);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background .15s;
+    width: 100%;
 }
 .player-exp-play-btn:hover { background: var(--color-surface-4); }
 .player-exp-section-label {
