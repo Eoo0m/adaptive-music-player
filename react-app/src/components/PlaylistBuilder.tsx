@@ -38,10 +38,15 @@ export function PlaylistBuilder() {
   });
   const prefetchRef = useRef<Promise<typeof pb> | null>(null);
 
-  // Prefetch on mount
+  // 바닐라처럼 mount 시 바로 start (idle 없음)
   useEffect(() => {
     if (!authToken || !currentUser) return;
     prefetchRef.current = fetchStart(authToken);
+    setState('loading');
+    fetchStart(authToken).then(data => {
+      setPb(data);
+      setState('selecting');
+    }).catch(() => setState('idle'));
   }, [authToken, currentUser]);
 
   async function fetchStart(token: string): Promise<typeof pb> {
@@ -165,18 +170,7 @@ export function PlaylistBuilder() {
 
   if (!currentUser || !authToken) return null;
 
-  if (state === 'idle') {
-    return (
-      <div className="home-feed-card playlist-builder-card">
-        <div className="playlist-builder-header">
-          <h3 className="playlist-builder-title">{currentUser.display_name}님의 플레이리스트 만들기</h3>
-        </div>
-        <div style={{ padding: '12px 0' }}>
-          <button className="playlist-builder-start-btn" onClick={start}>시작하기</button>
-        </div>
-      </div>
-    );
-  }
+  if (state === 'idle') return null;
 
   if (state === 'loading' || state === 'finishing') {
     return (

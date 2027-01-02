@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { useAuth } from './hooks/useAuth';
 import { useMusicKit } from './hooks/useMusicKit';
@@ -6,7 +6,8 @@ import { fetchFavorites, fetchMyPlaylists, fetchLatestMap } from './api';
 import { CaroLogo } from './components/CaroLogo';
 import { PlayerWidget } from './components/PlayerWidget';
 import { MusicMap } from './components/MusicMap';
-import { CollectionTray, FloatingPlaylistBuilder } from './components/CollectionTray';
+import { CollectionTray } from './components/CollectionTray';
+import { GlobalModals } from './components/GlobalModals';
 import { SearchTab } from './pages/SearchTab';
 import { FavoritesTab } from './pages/FavoritesTab';
 import type { TabId } from './types';
@@ -61,10 +62,30 @@ const TABS: Array<{ id: TabId; label: string }> = [
 
 function Sidebar({ currentTab, onTabChange }: { currentTab: TabId; onTabChange: (t: TabId) => void }) {
   const { playerIsPlaying, authToken } = useStore();
+  const { mkInstance } = useMusicKit();
+  const [appleLinked, setAppleLinked] = useState(() => !!(mkInstance?.isAuthorized));
+
+  async function handleAppleLink() {
+    if (!authToken) { alert('로그인 후 이용할 수 있습니다.'); return; }
+    if (appleLinked) return;
+    try {
+      const res = await fetch(`${API_BASE}/auth/apple-music/token`);
+      if (!res.ok) return;
+      const { token } = await res.json();
+      await window.MusicKit.configure({ developerToken: token, app: { name: 'Caro', build: '1.0' } });
+      const mk = window.MusicKit.getInstance();
+      if (!mk.isAuthorized) await mk.authorize();
+      if (mk.isAuthorized) { setAppleLinked(true); localStorage.setItem('apple_music_linked', '1'); }
+    } catch (e) { console.warn('Apple Music link failed:', e); }
+  }
 
   function handleTab(id: TabId) {
     if ((id === 'favorites' || id === 'map') && !authToken) {
       alert('로그인 후 이용할 수 있습니다.');
+      return;
+    }
+    if (id === 'search' && currentTab === 'search') {
+      window.dispatchEvent(new CustomEvent('caro:resetSearch'));
       return;
     }
     onTabChange(id);
@@ -72,7 +93,7 @@ function Sidebar({ currentTab, onTabChange }: { currentTab: TabId; onTabChange: 
 
   return (
     <aside className="sidebar" id="sideBar">
-      <button className="sidebar-logo" onClick={() => handleTab('search')} title="Caro">
+      <button className="sidebar-logo" onClick={() => { if (currentTab === 'search') window.dispatchEvent(new CustomEvent('caro:resetSearch')); else handleTab('search'); }} title="Caro">
         <CaroLogo size={36} playing={playerIsPlaying} id="sidebarLogoSvg" />
       </button>
       <div className="sidebar-divider" />
@@ -86,11 +107,16 @@ function Sidebar({ currentTab, onTabChange }: { currentTab: TabId; onTabChange: 
             title={tab.label}
           >
             {icons[tab.id]}
-            <span className="side-tab-label">{tab.label}</span>
           </button>
         ))}
       </nav>
       <div className="sidebar-divider" style={{ marginTop: 'auto' }} />
+      <button className={`apple-music-btn${appleLinked ? ' linked' : ''}`} id="appleMusicBtn" onClick={handleAppleLink} title="Apple Music 연동">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+          <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
+        </svg>
+        <span id="appleMusicBtnLabel">{appleLinked ? '연결됨' : '연결'}</span>
+      </button>
       <button className="side-tab-btn" id="tabSettings" onClick={() => handleTab('settings')} title="설정">
         {icons.settings}
       </button>
@@ -101,8 +127,30 @@ function Sidebar({ currentTab, onTabChange }: { currentTab: TabId; onTabChange: 
 // ── Settings Tab ───────────────────────────────────────────────────────────────
 
 function SettingsTab() {
-  const { currentUser } = useStore();
+  const { currentUser, playMode, setPlayMode } = useStore();
   const { logout } = useAuth();
+  const { mkInstance } = useMusicKit();
+  const [appleLinked, setAppleLinked] = useState(() => !!(mkInstance?.isAuthorized));
+
+  async function handleSetMode(mode: 'youtube' | 'spotify' | 'apple') {
+    if (mode === 'apple' && !appleLinked) {
+      try {
+        const res = await fetch(`${API_BASE}/auth/apple-music/token`);
+        if (!res.ok) return;
+        const { token } = await res.json();
+        await window.MusicKit.configure({ developerToken: token, app: { name: 'Caro', build: '1.0' } });
+        const mk = window.MusicKit.getInstance();
+        if (!mk.isAuthorized) await mk.authorize();
+        if (mk.isAuthorized) {
+          setAppleLinked(true);
+          localStorage.setItem('apple_music_linked', '1');
+          setPlayMode('apple');
+        }
+      } catch (e) { console.warn('Apple Music link failed:', e); }
+      return;
+    }
+    setPlayMode(mode);
+  }
 
   return (
     <div className="settings-view" id="settingsView">
@@ -111,6 +159,24 @@ function SettingsTab() {
         <div className="settings-profile-info">
           <span className="settings-profile-name" id="settingsProfileName">{currentUser?.display_name || ''}</span>
           <span className="settings-profile-email" id="settingsProfileEmail">{currentUser?.email || ''}</span>
+        </div>
+      </div>
+      <div className="settings-section">
+        <div className="settings-section-title">재생 방식</div>
+        <div className="settings-play-mode-group" id="playModeGroup">
+          <button className={`settings-play-mode-btn${playMode === 'youtube' ? ' active' : ''}`} onClick={() => handleSetMode('youtube')}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.7 15.5V8.5l6.3 3.5-6.3 3.5z"/></svg>
+            YouTube
+          </button>
+          <button className={`settings-play-mode-btn${playMode === 'spotify' ? ' active' : ''}`} onClick={() => handleSetMode('spotify')}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.28c-.24.36-.66.48-1.02.24-2.82-1.74-6.36-2.1-10.56-1.14-.42.12-.78-.18-.9-.54-.12-.42.18-.78.54-.9 4.56-1.02 8.52-.6 11.64 1.32.42.18.48.66.3 1.02zm1.44-3.3c-.3.42-.84.6-1.26.3-3.24-1.98-8.16-2.58-11.94-1.38-.48.12-.99-.18-1.11-.66-.12-.48.18-.99.66-1.11 4.38-1.32 9.78-.66 13.5 1.62.36.24.54.78.15 1.23zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.3c-.6.18-1.2-.18-1.38-.78-.18-.6.18-1.2.78-1.38 4.26-1.26 11.28-1.02 15.72 1.56.54.3.72 1.02.42 1.56-.3.42-1.02.6-1.56.3v.06z"/></svg>
+            Spotify
+          </button>
+          <button className={`settings-play-mode-btn${playMode === 'apple' ? ' active' : ''}${!appleLinked ? ' disabled' : ''}`} onClick={() => handleSetMode('apple')}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+            Apple Music
+            <span className="settings-play-mode-apple-hint">{!appleLinked ? '(연동 필요)' : ''}</span>
+          </button>
         </div>
       </div>
       <button className="settings-logout-btn" onClick={logout}>로그아웃</button>
@@ -173,7 +239,7 @@ export default function App() {
       {currentTab === 'settings' && <SettingsTab />}
       <PlayerWidget />
       <CollectionTray />
-      <FloatingPlaylistBuilder />
+      <GlobalModals />
     </>
   );
 }

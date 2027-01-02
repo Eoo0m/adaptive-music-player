@@ -5,6 +5,7 @@ import type { Track } from '../types';
 
 // Module-level tray state so it can be accessed from anywhere
 let _ctTracks: Track[] = [];
+let _ctOpen = false; // tray open/collapsed
 let _ctListeners: Array<() => void> = [];
 
 function notifyCtListeners() {
@@ -25,21 +26,38 @@ export function ctIsInTray(trackKey: string): boolean {
   return _ctTracks.some(t => t.track_key === trackKey);
 }
 
+export function ctIsOpen(): boolean {
+  return _ctOpen;
+}
+
+export function ctSetOpen(open: boolean) {
+  _ctOpen = open;
+  notifyCtListeners();
+}
+
+export function ctSubscribe(listener: () => void): () => void {
+  _ctListeners.push(listener);
+  return () => {
+    _ctListeners = _ctListeners.filter(fn => fn !== listener);
+  };
+}
+
 // ── Collection Tray ─────────────────────────────────────────────────────────
 
 export function CollectionTray() {
   const { authToken, setLastSavedPlaylists } = useStore();
   const [tracks, setTracks] = useState<Track[]>([]);
-  const [collapsed, setCollapsed] = useState(false);
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const trayRef = useRef<HTMLDivElement>(null);
-  const pillRef = useRef<HTMLButtonElement>(null);
 
   // Subscribe to module-level tray state
   useEffect(() => {
-    const listener = () => setTracks([..._ctTracks]);
+    const listener = () => {
+      setTracks([..._ctTracks]);
+      setOpen(_ctOpen);
+    };
     _ctListeners.push(listener);
     return () => {
       _ctListeners = _ctListeners.filter(fn => fn !== listener);
@@ -61,6 +79,7 @@ export function CollectionTray() {
       setLastSavedPlaylists([]);
       setTimeout(() => {
         _ctTracks = [];
+        _ctOpen = false;
         notifyCtListeners();
         setName('');
         setSaved(false);
@@ -72,78 +91,51 @@ export function CollectionTray() {
     setSaving(false);
   }
 
-  if (tracks.length === 0 && !collapsed) return null;
-
-  const pillCovers = tracks.slice(-3);
+  if (!open) return null;
 
   return (
-    <>
-      {/* Collapsed pill */}
-      {collapsed && (
-        <button
-          ref={pillRef}
-          className={`ct-pill${collapsed ? '' : ' hidden'}`}
-          onClick={() => setCollapsed(false)}
-        >
-          <div className="ct-pill-covers">
-            {pillCovers.map(t => (
-              <div key={t.track_key} className="ct-pill-cover">
-                {t.cover_image_url && <img src={t.cover_image_url} alt="" />}
+    <div id="ctTray">
+      <div className="ct-top-bar" onClick={() => ctSetOpen(false)}>
+        <input
+          className="ct-name-input"
+          type="text"
+          placeholder="컬렉션 이름..."
+          maxLength={40}
+          value={name}
+          onChange={e => setName(e.target.value)}
+          onClick={e => e.stopPropagation()}
+        />
+        <div className="ct-drag-bar" aria-label="트레이 접기">
+          <span className="ct-drag-handle" />
+        </div>
+      </div>
+      <div className="ct-body">
+        <div className="ct-left">
+          <div className="ct-covers" id="ctCovers">
+            {tracks.map(t => (
+              <div key={t.track_key} className="ct-cover-item">
+                {t.cover_image_url
+                  ? <img src={t.cover_image_url} alt="" />
+                  : <div className="ct-cover-placeholder" />
+                }
+                <button
+                  className="ct-remove"
+                  onClick={e => { e.stopPropagation(); removeTrack(t.track_key); }}
+                >✕</button>
               </div>
             ))}
           </div>
-          <svg className="ct-pill-plus" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-        </button>
-      )}
-
-      {/* Expanded tray */}
-      {!collapsed && (
-        <div ref={trayRef} id="ctTray">
-          <div className="ct-top-bar" onClick={() => setCollapsed(true)}>
-            <input
-              className="ct-name-input"
-              type="text"
-              placeholder="컬렉션 이름..."
-              maxLength={40}
-              value={name}
-              onChange={e => setName(e.target.value)}
-              onClick={e => e.stopPropagation()}
-            />
-            <div className="ct-drag-bar" aria-label="트레이 접기">
-              <span className="ct-drag-handle" />
-            </div>
-          </div>
-          <div className="ct-body">
-            <div className="ct-left">
-              <div className="ct-covers" id="ctCovers">
-                {tracks.map(t => (
-                  <div key={t.track_key} className="ct-cover-item">
-                    {t.cover_image_url
-                      ? <img src={t.cover_image_url} alt="" />
-                      : <div className="ct-cover-placeholder" />
-                    }
-                    <button
-                      className="ct-remove"
-                      onClick={e => { e.stopPropagation(); removeTrack(t.track_key); }}
-                    >✕</button>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <span className="ct-count-label">{tracks.length} tracks</span>
-            <button
-              className="ct-create-btn"
-              onClick={handleSave}
-              disabled={tracks.length === 0 || saving || saved}
-            >
-              {saved ? 'Saved ♥' : saving ? 'Saving...' : 'Create Collection →'}
-            </button>
-          </div>
         </div>
-      )}
-    </>
+        <span className="ct-count-label">{tracks.length} tracks</span>
+        <button
+          className="ct-create-btn"
+          onClick={handleSave}
+          disabled={tracks.length === 0 || saving || saved}
+        >
+          {saved ? 'Saved ♥' : saving ? 'Saving...' : 'Create Collection →'}
+        </button>
+      </div>
+    </div>
   );
 }
 

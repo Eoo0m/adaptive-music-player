@@ -1,7 +1,7 @@
 export interface Track {
   track_key: string;
   title?: string;
-  track?: string;
+  track?: string;      // API에 따라 곡명이 track 필드로 오기도 함
   track_name?: string;
   artist?: string;
   album?: string;

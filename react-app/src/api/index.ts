@@ -1,6 +1,6 @@
 import type { Track, MapData, Playlist } from '../types';
 
-export const API_BASE = 'https://api.caromusic.kr';
+export const API_BASE = import.meta.env.DEV ? '/api' : 'https://api.caromusic.kr';
 
 function authHeaders(token: string | null): Record<string, string> {
   if (!token) return {};
@@ -45,7 +45,7 @@ export async function fetchFavorites(token: string) {
 }
 
 export async function fetchFavoritesClustered(token: string) {
-  return apiFetch<{ groups: Array<{ label: string; tracks: Track[] }> }>('/favorites/clustered', {}, token);
+  return apiFetch<{ clusters: Array<{ cluster_id: number; tracks: Track[] }> }>('/favorites/clustered', {}, token);
 }
 
 export async function addFavorite(trackKey: string, token: string) {
@@ -104,6 +104,10 @@ export async function fetchMyComments(token: string) {
   );
 }
 
+export async function postComment(trackKey: string, body: string, token: string) {
+  return apiFetch('/comments', { method: 'POST', body: JSON.stringify({ track_key: trackKey, body }) }, token);
+}
+
 export async function deleteComment(commentId: string, token: string) {
   return apiFetch(`/comments/${commentId}`, { method: 'DELETE' }, token);
 }
@@ -111,9 +115,9 @@ export async function deleteComment(commentId: string, token: string) {
 // ── Search ────────────────────────────────────────────────────────────────────
 
 export async function smartSearch(query: string, token: string | null) {
-  return apiFetch<{ entity_results: Track[]; mood_results: Track[]; query_suggestions?: string[] }>(
+  return apiFetch<{ entity_results: Track[]; mood_results: Track[]; query_suggestions?: { query: string; tracks: Track[] }[] }>(
     '/smart-search',
-    { method: 'POST', body: JSON.stringify({ query, entity_limit: 20, mood_top_k: 20, mood_candidates: 100 }) },
+    { method: 'POST', body: JSON.stringify({ query, entity_limit: 10, mood_top_k: 40, mood_candidates: 100 }) },
     token
   );
 }
@@ -137,7 +141,7 @@ export async function saveRecentSearch(query: string, token: string) {
 export async function fetchQuerySuggestions(favoriteKeys: string[], token: string) {
   return apiFetch<{ suggestions: Array<{ query: string; tracks: Track[] }> }>(
     '/query-suggest',
-    { method: 'POST', body: JSON.stringify({ favorite_track_keys: favoriteKeys }) },
+    { method: 'POST', body: JSON.stringify({ track_keys: favoriteKeys }) },
     token
   );
 }

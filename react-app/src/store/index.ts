@@ -28,8 +28,12 @@ interface AppState {
   // ── Favorites ─────────────────────────────────────────────────────────────
   lastFavorites: Track[];
   lastSavedPlaylists: Playlist[];
+  recentTracks: Track[];
+  favoritesFetchedAt: number;
   setLastFavorites: (tracks: Track[]) => void;
   setLastSavedPlaylists: (playlists: Playlist[]) => void;
+  setRecentTracks: (tracks: Track[]) => void;
+  setFavoritesFetchedAt: (t: number) => void;
   toggleFavoriteOptimistic: (track: Track) => void;
 
   // ── Map ───────────────────────────────────────────────────────────────────
@@ -78,8 +82,12 @@ export const useStore = create<AppState>((set, get) => ({
   // ── Favorites ─────────────────────────────────────────────────────────────
   lastFavorites: [],
   lastSavedPlaylists: [],
+  recentTracks: [],
+  favoritesFetchedAt: 0,
   setLastFavorites: (tracks) => set({ lastFavorites: tracks }),
   setLastSavedPlaylists: (playlists) => set({ lastSavedPlaylists: playlists }),
+  setRecentTracks: (tracks) => set({ recentTracks: tracks }),
+  setFavoritesFetchedAt: (t) => set({ favoritesFetchedAt: t }),
   toggleFavoriteOptimistic: (track) => {
     const { lastFavorites } = get();
     const existing = lastFavorites.find(f => f.track_key === track.track_key);
