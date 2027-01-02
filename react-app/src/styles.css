@@ -3222,9 +3222,14 @@ body > .loading-indicator {
 
     .sidebar-logo,
     .sidebar-divider,
-    .apple-music-btn,
     #tabSettings {
         display: none !important;
+    }
+
+    .apple-music-btn {
+        flex-shrink: 0;
+        margin: 0;
+        padding: 4px 0;
     }
 
     .sidebar-nav {

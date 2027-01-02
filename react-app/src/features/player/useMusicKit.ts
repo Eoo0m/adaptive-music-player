@@ -1,53 +1,12 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import { useStore } from '../../store';
-import { fetchAppleMusicToken, fetchNextTrack, logAction } from '../../api';
+import { fetchNextTrack, logAction } from '../../api';
 import type { Track } from '../../types';
-
-declare global {
-  interface Window {
-    MusicKit: {
-      configure(config: { developerToken: string; app: { name: string; build: string } }): void;
-      getInstance(): MusicKitInstance;
-    };
-  }
-}
-
-interface MusicKitInstance {
-  isAuthorized: boolean;
-  currentPlaybackDuration: number;
-  authorize(): Promise<void>;
-  setQueue(opts: { songs: string[]; startPlaying?: boolean }): Promise<void>;
-  play(): Promise<void>;
-  pause(): void;
-  addEventListener(event: string, handler: (e: { state: number }) => void): void;
-  removeEventListener(event: string, handler: (e: { state: number }) => void): void;
-}
-
-let _mkInstance: MusicKitInstance | null = null;
-
-async function getMusicKit(): Promise<MusicKitInstance | null> {
-  if (_mkInstance) return _mkInstance;
-  if (!window.MusicKit) return null;
-  try {
-    const res = await fetchAppleMusicToken();
-    await window.MusicKit.configure({
-      developerToken: res.token,
-      app: { name: 'Caro', build: '1.0' },
-    });
-    _mkInstance = window.MusicKit.getInstance();
-    if (!_mkInstance.isAuthorized) {
-      try { await _mkInstance.authorize(); } catch { /* noop */ }
-    }
-    return _mkInstance;
-  } catch (e) {
-    console.warn('MusicKit init failed:', e);
-    return null;
-  }
-}
 
 export function useMusicKit() {
   const {
     authToken,
+    musicKit,
     playerCurrentTrack,
     playerIsPlaying,
     setPlayerCurrentTrack,
@@ -61,8 +20,6 @@ export function useMusicKit() {
     currentPlaylistIndex,
     setCurrentPlaylistQueue,
   } = useStore();
-
-  const mkRef = useRef<MusicKitInstance | null>(_mkInstance);
 
   const prefetch = useCallback(
     (trackKey: string) => {
@@ -107,58 +64,40 @@ export function useMusicKit() {
 
   const play = useCallback(
     async (track: Track) => {
-      let mk = mkRef.current ?? (await getMusicKit());
-      mkRef.current = mk;
-      if (!mk) {
-        // YouTube fallback
-        const title = track.title || track.track || '';
+      const mk = musicKit;
+      if (!mk?.isAuthorized || !track.apple_music_id) {
+        const title = track.title || track.track || track.track_name || '';
         const artist = track.artist || '';
         window.open(
           `https://www.youtube.com/results?search_query=${encodeURIComponent(title + ' ' + artist)}`,
           '_blank'
         );
-        return;
-      }
-      if (!mk.isAuthorized) {
-        try { await mk.authorize(); } catch { /* noop */ }
-      }
-      if (!mk.isAuthorized) {
-        console.warn('MusicKit not authorized after authorize()');
         return;
       }
       mk.pause();
       updateWidget(track, false);
-      if (track.apple_music_id) {
-        try {
-          await mk.setQueue({ songs: [track.apple_music_id], startPlaying: true });
-        } catch (e: unknown) {
-          const msg = String(e);
-          if (!msg.includes('CONTENT_RESTRICTED') && !msg.includes('NOT_FOUND')) {
-            console.error('Apple Music playback failed:', e);
-          }
+      try {
+        await mk.setQueue({ songs: [track.apple_music_id], startPlaying: true });
+      } catch (e: unknown) {
+        const msg = String(e);
+        if (!msg.includes('CONTENT_RESTRICTED') && !msg.includes('NOT_FOUND')) {
+          console.error('Apple Music playback failed:', e);
         }
-      } else {
-        const title = track.title || track.track || '';
-        const artist = track.artist || '';
-        window.open(
-          `https://www.youtube.com/results?search_query=${encodeURIComponent(title + ' ' + artist)}`,
-          '_blank'
-        );
       }
     },
-    [updateWidget]
+    [musicKit, updateWidget]
   );
 
   const togglePlayPause = useCallback(() => {
-    const mk = mkRef.current;
-    if (!mk || !playerCurrentTrack) return;
+    const mk = musicKit;
+    if (!mk?.isAuthorized || !playerCurrentTrack) return;
     if (playerIsPlaying) {
       logAction('pause', { selected_track_key: playerCurrentTrack.track_key }, authToken);
       mk.pause();
     } else {
       mk.play();
     }
-  }, [playerIsPlaying, playerCurrentTrack, authToken]);
+  }, [musicKit, playerIsPlaying, playerCurrentTrack, authToken]);
 
   const nextSimilar = useCallback(async () => {
     if (!playerCurrentTrack) return;
@@ -212,20 +151,6 @@ export function useMusicKit() {
     play(tracks[0]);
   }, [playerCurrentTrack, currentTab, lastMapData, authToken, prefetchCache, deletePrefetchCache, play]);
 
-  // Listen to playback state changes
-  useEffect(() => {
-    getMusicKit().then(mk => {
-      if (!mk) return;
-      mkRef.current = mk;
-      const handler = ({ state }: { state: number }) => {
-        setPlayerIsPlaying(state === 2);
-        if (state === 5) nextSimilar(); // playback ended
-      };
-      mk.addEventListener('playbackStateDidChange', handler);
-      return () => mk.removeEventListener('playbackStateDidChange', handler);
-    });
-  }, [setPlayerIsPlaying, nextSimilar]);
-
   return {
     play,
     togglePlayPause,
@@ -234,6 +159,5 @@ export function useMusicKit() {
     prefetch,
     currentTrack: playerCurrentTrack,
     isPlaying: playerIsPlaying,
-    mkInstance: mkRef.current,
   };
 }

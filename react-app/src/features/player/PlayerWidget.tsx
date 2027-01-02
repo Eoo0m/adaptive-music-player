@@ -5,7 +5,7 @@ import { fetchNextTrack } from '../../api';
 import type { Track } from '../../types';
 
 export function PlayerWidget() {
-  const { playerCurrentTrack, playerIsPlaying, lastMapData, authToken, prefetchCache } = useStore();
+  const { musicKit, setPlayerIsPlaying, playerCurrentTrack, playerIsPlaying, lastMapData, authToken, prefetchCache } = useStore();
   const { togglePlayPause, nextSimilar, dynamicNext, play } = useMusicKit();
   const [expanded, setExpanded] = useState(false);
   const [bump, setBump] = useState<'' | 'bump' | 'bump-track'>('');
@@ -13,6 +13,17 @@ export function PlayerWidget() {
   const [dynTracks, setDynTracks] = useState<Track[]>([]);
   const [loadingRecs, setLoadingRecs] = useState(false);
   const [pending, setPending] = useState(false);
+
+  // 카드 수와 관계없이 재생 이벤트는 위젯에서 한 번만 구독한다.
+  useEffect(() => {
+    if (!musicKit) return;
+    const handler = ({ state }: { state: number }) => {
+      setPlayerIsPlaying(state === 2);
+      if (state === 5) void nextSimilar();
+    };
+    musicKit.addEventListener('playbackStateDidChange', handler);
+    return () => musicKit.removeEventListener('playbackStateDidChange', handler);
+  }, [musicKit, nextSimilar, setPlayerIsPlaying]);
 
   // 비동기 버튼 작업 완료 전까지 중복 클릭 방지
   const withLock = (fn: () => Promise<void> | void) => async () => {

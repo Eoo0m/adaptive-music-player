@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { MusicKitInstance } from '../features/player/useAppleMusicLink';
 import type { Track, User, MapData, Playlist, TabId, PlayMode } from '../types';
 
 interface AppState {
@@ -15,6 +16,8 @@ interface AppState {
   setCurrentTab: (tab: TabId) => void;
 
   // ── Player ────────────────────────────────────────────────────────────────
+  musicKit: MusicKitInstance | null;
+  setMusicKit: (instance: MusicKitInstance | null) => void;
   playerCurrentTrack: Track | null;
   playerIsPlaying: boolean;
   playMode: PlayMode;
@@ -58,7 +61,7 @@ export const useStore = create<AppState>((set, get) => ({
   setAuthToken: (token) => {
     if (token) localStorage.setItem('auth_token', token);
     else localStorage.removeItem('auth_token');
-    set({ authToken: token });
+    set({ authToken: token, musicKit: null });
   },
   setCurrentUser: (user) => set({ currentUser: user }),
   setGuestMode: (v) => set({ guestMode: v }),
@@ -68,6 +71,8 @@ export const useStore = create<AppState>((set, get) => ({
   setCurrentTab: (tab) => set({ currentTab: tab }),
 
   // ── Player ────────────────────────────────────────────────────────────────
+  musicKit: null,
+  setMusicKit: (musicKit) => set({ musicKit }),
   playerCurrentTrack: null,
   playerIsPlaying: false,
   playMode: 'apple',
