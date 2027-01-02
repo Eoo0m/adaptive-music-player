@@ -1,19 +1,29 @@
 import { useState, useEffect, useRef } from 'react';
 import { useStore } from '../../store';
 import { useMusicKit } from './useMusicKit';
+import { fetchNextTrack } from '../../api';
+import type { Track } from '../../types';
 
 export function PlayerWidget() {
-  const { playerCurrentTrack, playerIsPlaying, currentTab, lastMapData, prefetchCache } = useStore();
-  const { togglePlayPause, nextSimilar, dynamicNext } = useMusicKit();
+  const { playerCurrentTrack, playerIsPlaying, currentTab, lastMapData, authToken, prefetchCache } = useStore();
+  const { togglePlayPause, nextSimilar, dynamicNext, play } = useMusicKit();
   const [expanded, setExpanded] = useState(false);
   const [bump, setBump] = useState<'' | 'bump' | 'bump-track'>('');
+  const [nextTracks, setNextTracks] = useState<Track[]>([]);
+  const [dynTracks, setDynTracks] = useState<Track[]>([]);
+  const [loadingRecs, setLoadingRecs] = useState(false);
   const prevTrackRef = useRef(playerCurrentTrack?.track_key);
 
   useEffect(() => {
     if (!playerCurrentTrack) return;
     const isNew = prevTrackRef.current !== playerCurrentTrack.track_key;
     prevTrackRef.current = playerCurrentTrack.track_key;
-    if (isNew) setBump('bump-track');
+    if (isNew) {
+      setBump('bump-track');
+      // 트랙 바뀌면 expanded 추천 초기화
+      setNextTracks([]);
+      setDynTracks([]);
+    }
   }, [playerCurrentTrack]);
 
   useEffect(() => {
@@ -23,15 +33,49 @@ export function PlayerWidget() {
     }
   }, [bump]);
 
+  // 확장 시 유사곡/다이나믹 fetch
+  useEffect(() => {
+    if (!expanded || !playerCurrentTrack) return;
+
+    const trackKey = playerCurrentTrack.track_key;
+    const nextKey = `next-track:${trackKey}`;
+    const dynKey = `dynamic-next:${trackKey}`;
+
+    // 이미 로드된 경우 스킵
+    if (nextTracks.length > 0 && dynTracks.length > 0) return;
+
+    // 프리페치 캐시 우선 사용
+    const cachedNext = prefetchCache[nextKey];
+    const cachedDyn = prefetchCache[dynKey];
+
+    if (cachedNext || cachedDyn) {
+      cachedNext?.then(d => { if (d?.tracks?.length) setNextTracks(d.tracks.slice(0, 4)); });
+      cachedDyn?.then(d => { if (d?.tracks?.length) setDynTracks(d.tracks.slice(0, 4)); });
+      return;
+    }
+
+    // 캐시 없으면 직접 fetch
+    if (!lastMapData) return;
+    const candidateKeys = lastMapData.tracks
+      .filter(t => t.track_key !== trackKey)
+      .map(t => t.track_key);
+
+    setLoadingRecs(true);
+    Promise.all([
+      fetchNextTrack('next-track', trackKey, candidateKeys, authToken),
+      fetchNextTrack('dynamic-next', trackKey, candidateKeys, authToken),
+    ]).then(([next, dyn]) => {
+      if (next?.tracks) setNextTracks(next.tracks.slice(0, 4));
+      if (dyn?.tracks) setDynTracks(dyn.tracks.slice(0, 4));
+    }).catch(() => {}).finally(() => setLoadingRecs(false));
+  }, [expanded, playerCurrentTrack?.track_key]);
+
   if (!playerCurrentTrack) return null;
 
   const mapActive = currentTab === 'map' && !!lastMapData;
   const coverUrl = playerCurrentTrack.cover_image_url || '';
   const title = playerCurrentTrack.title || playerCurrentTrack.track || '';
   const artist = playerCurrentTrack.artist || '';
-
-  const nextKey = `next-track:${playerCurrentTrack.track_key}`;
-  const dynKey = `dynamic-next:${playerCurrentTrack.track_key}`;
 
   return (
     <div
@@ -50,9 +94,7 @@ export function PlayerWidget() {
       {expanded ? (
         /* ── 확장 뷰 ── */
         <>
-          {coverUrl && (
-            <img src={coverUrl} alt={title} className="player-exp-cover" />
-          )}
+          {coverUrl && <img src={coverUrl} alt={title} className="player-exp-cover" />}
           <div className="player-exp-info">
             <div className="player-exp-title">{title}</div>
             <div className="player-exp-artist">{artist}</div>
@@ -63,19 +105,54 @@ export function PlayerWidget() {
               : <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
             }
           </button>
-          <div className="player-exp-section-label">유사곡</div>
-          <div className="player-exp-tracks">
-            <PrefetchCovers cacheKey={nextKey} promise={prefetchCache[nextKey]} />
-          </div>
-          <div className="player-exp-section-label">다이나믹</div>
-          <div className="player-exp-tracks">
-            <PrefetchCovers cacheKey={dynKey} promise={prefetchCache[dynKey]} />
-          </div>
+
+          {loadingRecs ? (
+            <div className="search-loading-dots" style={{ padding: '8px 0' }}><span/><span/><span/></div>
+          ) : (
+            <>
+              {nextTracks.length > 0 && (
+                <>
+                  <div className="player-exp-section-label">유사곡</div>
+                  <div className="player-exp-tracks">
+                    {nextTracks.map(t => (
+                      <div key={t.track_key} className="player-exp-track-item" onClick={() => play(t)} title={`${t.title || ''} - ${t.artist || ''}`}>
+                        {t.cover_image_url
+                          ? <img src={t.cover_image_url} alt="" className="player-exp-track-cover" />
+                          : <div className="player-exp-track-cover" style={{ background: 'var(--color-surface-3)' }} />
+                        }
+                        <div className="player-exp-track-name">{t.title || t.track || ''}</div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+              {dynTracks.length > 0 && (
+                <>
+                  <div className="player-exp-section-label">다이나믹</div>
+                  <div className="player-exp-tracks">
+                    {dynTracks.map(t => (
+                      <div key={t.track_key} className="player-exp-track-item" onClick={() => play(t)} title={`${t.title || ''} - ${t.artist || ''}`}>
+                        {t.cover_image_url
+                          ? <img src={t.cover_image_url} alt="" className="player-exp-track-cover" />
+                          : <div className="player-exp-track-cover" style={{ background: 'var(--color-surface-3)' }} />
+                        }
+                        <div className="player-exp-track-name">{t.title || t.track || ''}</div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+              {nextTracks.length === 0 && dynTracks.length === 0 && !loadingRecs && (
+                <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', textAlign: 'center', padding: '8px 4px' }}>
+                  취향지도 로드 후 표시됩니다
+                </div>
+              )}
+            </>
+          )}
         </>
       ) : (
         /* ── 기본 뷰 ── */
         <>
-          {/* 앨범 커버 */}
           <div style={{ position: 'relative', width: 72, height: 72 }}>
             {coverUrl
               ? <img src={coverUrl} alt={title} style={{ width: 72, height: 72, borderRadius: 10, objectFit: 'cover', display: 'block' }} />
@@ -83,13 +160,11 @@ export function PlayerWidget() {
             }
           </div>
 
-          {/* 트랙 제목 / 아티스트 */}
           <div className="player-track-info">
             <div className="player-track-title">{title}</div>
             <div className="player-track-artist">{artist}</div>
           </div>
 
-          {/* 재생/일시정지 */}
           <button className="player-btn" onClick={togglePlayPause} aria-label={playerIsPlaying ? '일시정지' : '재생'}>
             {playerIsPlaying
               ? <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
@@ -97,7 +172,6 @@ export function PlayerWidget() {
             }
           </button>
 
-          {/* 유사곡 */}
           <button
             className="player-btn"
             disabled={!mapActive}
@@ -109,7 +183,6 @@ export function PlayerWidget() {
             </svg>
           </button>
 
-          {/* 다이나믹 */}
           <button
             className="player-btn"
             disabled={!mapActive}
@@ -124,43 +197,5 @@ export function PlayerWidget() {
         </>
       )}
     </div>
-  );
-}
-
-function PrefetchCovers({
-  cacheKey,
-  promise,
-}: {
-  cacheKey: string;
-  promise?: Promise<{ tracks: { track_key: string; cover_image_url?: string; title?: string; artist?: string }[] } | null>;
-}) {
-  const [tracks, setTracks] = useState<Array<{ track_key: string; cover_image_url?: string; title?: string; artist?: string }>>([]);
-  const { play } = useMusicKit();
-  const { setPrefetchCache } = useStore();
-
-  useEffect(() => {
-    if (!promise) return;
-    promise.then(data => {
-      if (data?.tracks) {
-        setTracks(data.tracks.slice(0, 3));
-        setPrefetchCache(cacheKey, Promise.resolve(data));
-      }
-    });
-  }, [promise, cacheKey, setPrefetchCache]);
-
-  return (
-    <>
-      {tracks.map(t => (
-        <img
-          key={t.track_key}
-          className="player-exp-track-cover"
-          src={t.cover_image_url || ''}
-          title={`${t.title} - ${t.artist}`}
-          alt=""
-          onClick={() => play(t as Parameters<typeof play>[0])}
-          style={{ cursor: 'pointer' }}
-        />
-      ))}
-    </>
   );
 }
