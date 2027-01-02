@@ -4,34 +4,8 @@ import { useMusicKit } from '../hooks/useMusicKit';
 import { fetchMusicMap, fetchLatestMap, fetchRecommend, addFavorite, removeFavorite, logAction } from '../api';
 import { openCommentModal, openCollectionModal } from './GlobalModals';
 import type { Track, MapData } from '../types';
+import { COVER, computePositions, prepareExpansion, type GridItem } from './musicMapGrid';
 
-const COVER = 140;
-const GAP = 32;
-const LABEL_H = 42;
-const STEP = COVER + GAP;
-const VSTEP = COVER + LABEL_H + GAP;
-
-function computePositions(tracks: Track[]) {
-    const maxCol = Math.max(...tracks.map(t => t.grid_col ?? t.x ?? 0));
-    const maxRow = Math.max(...tracks.map(t => t.grid_row ?? t.y ?? 0));
-    const colOffset = maxCol / 2;
-    const rowOffset = maxRow / 2;
-    return tracks.map(track => {
-        const col = track.grid_col ?? track.x ?? 0;
-        const row = track.grid_row ?? track.y ?? 0;
-        return {
-            track,
-            col,
-            row,
-            colOffset,
-            rowOffset,
-            px: col * STEP - colOffset * STEP,
-            py: row * VSTEP - rowOffset * VSTEP,
-        };
-    });
-}
-
-type GridItem = ReturnType<typeof computePositions>[0];
 type Transform = { x: number; y: number; k: number };
 type MenuState = { track: Track; x: number; y: number } | null;
 
@@ -114,7 +88,7 @@ function TrackTile({ item, transform, onPlay, onDots, onExpand, onFav, isFav, di
     }
 
     return (
-        <div className="map-tile" style={{
+        <div className="map-tile" inert={String(track.track_key).startsWith('__ghost_')} style={{
             position: 'absolute',
             left: px - COVER / 2 + offset,
             top: py - COVER / 2 + offset,
@@ -171,13 +145,11 @@ export function MusicMap() {
     const { play } = useMusicKit();
 
     const itemsRef = useRef<GridItem[]>([]);
-    const [, forceRender] = useState(0);
-    const setItems = useCallback((updater: GridItem[] | ((prev: GridItem[]) => GridItem[])) => {
-        const next = typeof updater === 'function' ? updater(itemsRef.current) : updater;
+    const [items, setVisibleItems] = useState<GridItem[]>([]);
+    const setItems = useCallback((next: GridItem[]) => {
         itemsRef.current = next;
-        forceRender(n => n + 1);
+        setVisibleItems(next);
     }, []);
-    const items = itemsRef.current;
     const [loading, setLoading] = useState(true);
     const [empty, setEmpty] = useState(false);
     const [transform, setTransform] = useState<Transform>({ x: 0, y: 0, k: 0.95 });
@@ -213,7 +185,6 @@ export function MusicMap() {
                 const cached = sessionStorage.getItem(cacheKey);
                 if (cached) {
                     const parsed = JSON.parse(cached);
-                    console.log('[loadMap] from cache, sample:', parsed?.tracks?.[0], 'track_key:', parsed?.tracks?.[0]?.track_key);
                     initMap(parsed);
                     return;
                 }
@@ -243,13 +214,11 @@ export function MusicMap() {
 
     function initMap(data: MapData) {
         if (!data?.tracks?.length) { setEmpty(true); return; }
-        // 디버그: track_key 타입 확인
-        const sample = data.tracks[0];
-        console.log('[initMap] sample track:', sample, 'track_key type:', typeof sample?.track_key, 'value:', sample?.track_key);
-        const favKeySet = new Set(favRef.current.map(f => f.track_key));
-        data.tracks.forEach(t => { t.is_favorite = favKeySet.has(t.track_key); });
-        setLastMapData(data);
         const positioned = computePositions(data.tracks);
+        if (!positioned.length) { setEmpty(true); return; }
+        const favKeySet = new Set(favRef.current.map(f => f.track_key));
+        positioned.forEach(({ track }) => { track.is_favorite = favKeySet.has(track.track_key); });
+        setLastMapData({ ...data, tracks: positioned.map(item => item.track) });
         setItems(positioned);
         const avgPx = positioned.reduce((s, g) => s + g.px, 0) / positioned.length;
         const avgPy = positioned.reduce((s, g) => s + g.py, 0) / positioned.length;
@@ -394,8 +363,7 @@ export function MusicMap() {
     }, [authToken, toggleFavoriteOptimistic]);
 
     const handleRecommend = useCallback(async (track: Track) => {
-        if (!authToken) return;
-        if (expandingRef.current) return;
+        if (!authToken || expandingRef.current) return;
         expandingRef.current = true;
         // 다른 타일의 대기 타이머 모두 취소
         pendingTimers.current.forEach(tid => clearTimeout(tid));
@@ -406,44 +374,8 @@ export function MusicMap() {
         const origin = cur.find(i => i.track.track_key === track.track_key);
         if (!origin) { expandingRef.current = false; return; }
 
-        const { col: centerCol, row: centerRow, colOffset, rowOffset } = origin;
-
-        // 바닐라 _spiralCells: BFS로 주변 셀 탐색
-        const cells: [number, number][] = [];
-        const visited = new Set([`${centerCol},${centerRow}`]);
-        const queue: [number, number][] = [[centerCol, centerRow]];
-        const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-        while (queue.length > 0 && cells.length < EXPAND) {
-            const [c, r] = queue.shift()!;
-            for (const [dc, dr] of dirs) {
-                const nc = c + dc, nr = r + dr;
-                const key = `${nc},${nr}`;
-                if (visited.has(key)) continue;
-                visited.add(key);
-                queue.push([nc, nr]);
-                cells.push([nc, nr]);
-                if (cells.length >= EXPAND) break;
-            }
-        }
-
-        // 바닐라: 해당 셀의 기존 타일 제거 (origin 제외), 추천 ghost로 채움
-        setItems(prev => {
-            const cellSet = new Set(cells.map(([c, r]) => `${c},${r}`));
-            // origin이 아닌 셀의 기존 타일 제거
-            const kept = prev.filter(i => !cellSet.has(`${i.col},${i.row}`));
-            // ghost 아이템 추가
-            const ghosts: GridItem[] = cells.map(([col, row]) => ({
-                track: { track_key: `__ghost_${col}_${row}`, isLoading: true } as Track,
-                col, row, colOffset, rowOffset,
-                px: col * STEP - colOffset * STEP,
-                py: row * VSTEP - rowOffset * VSTEP,
-            }));
-            const result = [...kept, ...ghosts];
-            const pos = result.map(i => `${i.col},${i.row}`);
-            const dupPos = pos.filter((k, idx) => pos.indexOf(k) !== idx);
-            if (dupPos.length) console.error('[ghost] duplicate col,row:', dupPos, result.filter(i => dupPos.includes(`${i.col},${i.row}`)).map(i => i.track.track_key));
-            return result;
-        });
+        const expansion = prepareExpansion(cur, origin, EXPAND);
+        setItems(expansion.loading);
 
         // 카메라 이동
         const k = transformRef.current.k;
@@ -455,45 +387,19 @@ export function MusicMap() {
         try {
             const raw = await fetchRecommend(track.track_key, EXPAND, authToken);
             const recs: Track[] = raw.recommendations || [];
-            console.log(`[recommend] requested=${EXPAND}, received=${recs.length}`, recs.map(r => r.track_key));
-
-            setItems(prev => {
-                const favKeySet = new Set(prev
-                    .filter(i => i.track.is_favorite)
-                    .map(i => i.track.track_key));
-
-                const placedCells = cells.slice(0, recs.length);
-                // ghost 및 확장 셀 전체 제거 (recs 미배치 셀도 포함)
-                const allCellSet = new Set(cells.map(([c, r]) => `${c},${r}`));
-                const base = prev.filter(i =>
-                    !i.track.track_key.startsWith('__ghost_') &&
-                    !allCellSet.has(`${i.col},${i.row}`)
-                );
-
-                const newItems: GridItem[] = placedCells.map(([col, row], i) => {
-                    const rec = recs[i];
-                    return {
-                        track: { ...rec, title: rec.title || rec.track, is_favorite: favKeySet.has(rec.track_key) },
-                        col, row, colOffset, rowOffset,
-                        px: col * STEP - colOffset * STEP,
-                        py: row * VSTEP - rowOffset * VSTEP,
-                    };
-                });
-
-                const result = [...base, ...newItems];
-                const pos = result.map(i => `${i.col},${i.row}`);
-                const dupPos = pos.filter((k, idx) => pos.indexOf(k) !== idx);
-                if (dupPos.length) console.error('[real] duplicate col,row:', dupPos, result.filter(i => dupPos.includes(`${i.col},${i.row}`)).map(i => i.track.track_key));
-                return result;
-            });
+            // 새로 만든 지도에 이전 요청의 결과를 덮어쓰지 않는다.
+            if (itemsRef.current !== expansion.loading) return;
+            const favorites = new Set(favRef.current.map(f => f.track_key));
+            setItems(expansion.place(recs.map(rec => ({
+                ...rec, title: rec.title || rec.track, is_favorite: favorites.has(rec.track_key),
+            }))));
         } catch (e) {
-            // 실패 시 ghost 제거
-            setItems(prev => prev.filter(i => !i.track.track_key.startsWith('__ghost_')));
+            if (itemsRef.current === expansion.loading) setItems(cur);
             console.error('recommend failed', e);
         } finally {
             expandingRef.current = false;
         }
-    }, [authToken]);
+    }, [authToken, setItems]);
 
     const handleDots = useCallback((track: Track, x: number, y: number) => {
         if (expandingRef.current) return;
@@ -532,7 +438,7 @@ export function MusicMap() {
                 }}>
                     {items.map(item => (
                         <TrackTile
-                            key={item.track.track_key}
+                            key={`${item.col},${item.row}:${item.track.track_key}`}
                             item={item}
                             transform={transform}
                             onPlay={handlePlay}
@@ -557,7 +463,6 @@ export function MusicMap() {
 
             <button className="map-refresh-btn" title="취향 지도 새로 만들기" onClick={() => {
                 Object.keys(sessionStorage).filter(k => k.startsWith('mapCache_')).forEach(k => sessionStorage.removeItem(k));
-                loadedRef.current = false;
                 setItems([]);
                 loadMap(true);
             }}>
@@ -569,5 +474,3 @@ export function MusicMap() {
         </div>
     );
 }
-
-export function _setMapHoveredItem(_: unknown) {}
